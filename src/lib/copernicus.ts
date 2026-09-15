@@ -21,10 +21,10 @@ const PROCESO_URL = "https://sh.dataspace.copernicus.eu/api/v1/process";
 // Nubes: se descartan las fechas con poca superficie válida.
 const COBERTURA_MINIMA = 0.6;
 
-// Con las geometrías en EPSG:4326 la resolución que espera Copernicus va en
-// GRADOS, no en metros. 0,0001° son unos 11 m en latitud y ~9 m en longitud a
-// la altura de Córdoba, es decir la resolución nativa de Sentinel-2.
-const RESOLUCION_GRADOS = 0.0001;
+// Píxeles con los que se calcula el promedio del lote en la serie. Con las
+// geometrías en EPSG:4326 Copernicus espera la resolución en GRADOS, así que se
+// convierte desde metros según el tamaño de cada lote (ver resolucionDeSerie).
+const PIXELES_SERIE = 2000;
 const METROS_POR_GRADO = 111320;
 const RESOLUCION_OBJETIVO_M = 10;
 // Límites de la API de procesado.
@@ -98,6 +98,8 @@ export type PuntoNdvi = { fecha: string; ndvi: number; cobertura: number };
 
 export type ResultadoNdvi = {
   puntos: PuntoNdvi[];
+  /** Píxeles válidos de la fecha más despejada: la referencia del filtro de nubes. */
+  maximoValidos: number;
   /** Para saber por qué una serie sale vacía en vez de quedarse sin explicación. */
   diagnostico: {
     intervalos: number;
@@ -113,9 +115,16 @@ export type ResultadoNdvi = {
 export async function serieNdvi(
   geometria: Geometry,
   desde: string,
-  hasta: string
+  hasta: string,
+  /**
+   * Referencia de nubosidad de la serie ya guardada. En un pedido incremental de
+   * dos o tres tramos, si todos vienen nublados, "el más despejado" también lo
+   * está y pasaría el filtro; por eso se compara contra la serie completa.
+   */
+  referenciaValidos = 0
 ): Promise<ResultadoNdvi> {
   const token = await obtenerToken();
+  const { resx, resy } = resolucionDeSerie(geometria);
 
   const r = await fetch(ESTADISTICA_URL, {
     method: "POST",
@@ -139,8 +148,8 @@ export async function serieNdvi(
         // Una medición cada 5 días: es la frecuencia de paso de Sentinel-2.
         aggregationInterval: { of: "P5D" },
         evalscript: GUION_ESTADISTICA,
-        resx: RESOLUCION_GRADOS,
-        resy: RESOLUCION_GRADOS,
+        resx,
+        resy,
       },
       calculations: { ndvi: { statistics: { default: {} } } },
     }),
@@ -195,7 +204,7 @@ export async function serieNdvi(
     });
   }
 
-  const maximoValidos = Math.max(0, ...medidas.map((m) => m.validos));
+  const maximoValidos = Math.max(referenciaValidos, ...medidas.map((m) => m.validos));
   const puntos: PuntoNdvi[] = [];
   const coberturas: number[] = [];
   let descartadosPorNubes = 0;
@@ -218,6 +227,7 @@ export async function serieNdvi(
 
   return {
     puntos: puntos.sort((a, b) => a.fecha.localeCompare(b.fecha)),
+    maximoValidos,
     diagnostico: {
       intervalos: datos.data?.length ?? 0,
       conError,
@@ -281,6 +291,27 @@ function extremos(g: Geometry) {
   };
 }
 
+/**
+ * Resolución para la serie. El promedio de un lote no necesita los 10 m nativos
+ * de Sentinel-2: con unos 2.000 píxeles da el mismo valor, y Copernicus cobra
+ * por píxel procesado. Así el costo por lote queda parejo, tenga 7 o 1.200 ha.
+ * Los lotes chicos, que a 10 m ya tienen menos de 2.000 píxeles, quedan a 10 m.
+ */
+function resolucionDeSerie(g: Geometry) {
+  const e = extremos(g);
+  const cosLat = Math.cos((((e.minLat + e.maxLat) / 2) * Math.PI) / 180);
+  const anchoM = (e.maxLon - e.minLon) * METROS_POR_GRADO * cosLat;
+  const altoM = (e.maxLat - e.minLat) * METROS_POR_GRADO;
+  const ladoM = Math.max(
+    RESOLUCION_OBJETIVO_M,
+    Math.sqrt((anchoM * altoM) / PIXELES_SERIE)
+  );
+  return {
+    resx: ladoM / (METROS_POR_GRADO * cosLat),
+    resy: ladoM / METROS_POR_GRADO,
+  };
+}
+
 export async function imagenNdvi(
   geometria: Geometry,
   fecha: string
@@ -300,14 +331,14 @@ export async function imagenNdvi(
   const ancho = enRango(anchoM / RESOLUCION_OBJETIVO_M);
   const alto = enRango(altoM / RESOLUCION_OBJETIVO_M);
 
-  // Un día a cada lado, no más: la fecha que se pide es la de un pase concreto
-  // y con una ventana ancha "leastCC" podía devolver otro pase, nublado, que no
-  // es el que se midió en la serie.
-  const centro = new Date(`${fecha}T00:00:00Z`);
-  const desde = new Date(centro);
-  desde.setDate(desde.getDate() - 1);
-  const hasta = new Date(centro);
-  hasta.setDate(hasta.getDate() + 1);
+  // La fecha de la serie es el INICIO de un tramo de 5 días, no el día de la
+  // pasada: el valor de ese tramo sale de la pasada menos nublada dentro de él.
+  // La imagen se pide del mismo tramo para mostrar exactamente lo que se midió.
+  // Antes se pedía un día alrededor del inicio, y si la pasada caía al final del
+  // tramo la imagen salía de otro día o directamente no salía.
+  const desde = new Date(`${fecha}T00:00:00Z`);
+  const hasta = new Date(desde);
+  hasta.setUTCDate(hasta.getUTCDate() + 4);
 
   const r = await fetch(PROCESO_URL, {
     method: "POST",

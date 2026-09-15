@@ -34,7 +34,9 @@ export async function GET(
   // La versión forma parte del nombre: si cambia cómo se pide o se pinta la
   // imagen, las guardadas con la receta anterior dejan de usarse solas, sin
   // tener que salir a borrar nada.
-  const VERSION = "v2";
+  // v3: la imagen se pide del tramo de 5 días que midió la serie, no de un día
+  // alrededor de su inicio.
+  const VERSION = "v3";
   const ruta = `${loteId}/${fecha}-${VERSION}.png`;
 
   // Si ya se pidió esa imagen antes, se sirve la guardada.
