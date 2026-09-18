@@ -31,6 +31,7 @@ node scripts/qa-<tema>.cjs    # QA end-to-end con Playwright (26 scripts)
 - Roles `admin` / `perito` / `cliente` / `lectura`, aplicados con **RLS en Postgres**, no en el cliente. Un `cliente` solo ve sus lotes.
 - Nada de datos sensibles ni claves en el bundle del navegador. Credenciales (`service_role`, Copernicus, `CRON_SECRET`, Resend) solo como env vars server-side; las carga Francisco a mano en Vercel.
 - El cron diario (`vercel.json` → `/api/clima/actualizar`, 10:00 UTC) alimenta la capa de lluvia provincial.
+- **Aviso recurrente de Supabase `rls_disabled_in_public`**: es siempre `spatial_ref_sys`, de PostGIS. No hay fuga de datos y no se puede arreglar desde el proyecto. Está todo verificado y explicado en `supabase/migrations/0033_spatial_ref_sys.sql`; para re-confirmarlo, `node scripts/chequeo-rls.mjs`. No volver a investigarlo desde cero.
 
 ## Cómo quiero que trabajes acá
 

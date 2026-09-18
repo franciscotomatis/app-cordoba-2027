@@ -16,3 +16,44 @@ revoke insert, update, delete, truncate, references, trigger
   on public.spatial_ref_sys from anon, authenticated;
 
 grant select on public.spatial_ref_sys to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- VERIFICADO EL 2026-09-18: ESTE REVOKE NO HACE NADA. NO INSISTIR.
+-- ---------------------------------------------------------------------------
+--
+-- Se corrió contra la base de producción y Postgres lo aceptó sin error, pero
+-- los permisos quedaron idénticos. No es un fallo del script: en Postgres un
+-- REVOKE solo retira las concesiones que otorgó el rol que lo ejecuta. Estas
+-- las otorgó supabase_admin:
+--
+--   grantor=supabase_admin  grantee=anon           DELETE, INSERT, TRUNCATE, UPDATE, ...
+--   grantor=supabase_admin  grantee=authenticated  DELETE, INSERT, TRUNCATE, UPDATE, ...
+--
+-- Nosotros entramos como "postgres", que no es superusuario (rolsuper=false) ni
+-- miembro de supabase_admin: "set role supabase_admin" responde "permission
+-- denied". Los únicos roles que sí podemos asumir (supabase_privileged_role,
+-- service_role) tampoco son el otorgante, así que revocar desde ellos es el
+-- mismo no-op. Por eso Postgres emite un WARNING y no un ERROR, y el script
+-- parece haber funcionado.
+--
+-- Alcance real del riesgo, medido (no estimado):
+--   * NO hay fuga de datos. Leyendo con la clave pública vía PostgREST,
+--     lotes_mapa, clientes_resumen, siniestros_gestion, gestion_lotes,
+--     kpi_zonas, clientes, lotes, siniestros y profiles devuelven HTTP 200 con
+--     CERO filas. El RLS de las 11 tablas propias y el security_invoker de las
+--     10 vistas hacen su trabajo.
+--   * La escritura SÍ es alcanzable desde internet. Un DELETE con filtro
+--     imposible sobre spatial_ref_sys devolvió HTTP 204 (las 8500 filas
+--     quedaron intactas). O sea que cualquiera con la clave pública podría
+--     vaciar la tabla y romper el mapa. No expone información; rompe el
+--     servicio.
+--
+-- Qué hacer en vez de reintentar esto:
+--   1. Pedirle a soporte de Supabase que revoque la escritura de anon sobre
+--      public.spatial_ref_sys, citando el lint "rls_disabled_in_public".
+--   2. Si llega a pasar, restaurar con:
+--        node scripts/run-migration.mjs supabase/respaldos/spatial_ref_sys.sql
+--   3. Marcar el aviso como ignorado en el panel: no se puede resolver desde
+--      este lado y el correo va a seguir llegando.
+--
+-- Para reproducir el diagnóstico completo: node scripts/chequeo-rls.mjs
