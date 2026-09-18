@@ -41,14 +41,21 @@ export function Shell({
           className="fixed inset-0 z-[3000] bg-black/50 md:hidden"
           onClick={() => setMenuAbierto(false)}
         >
-          <div className="h-full w-52" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="h-full w-52"
+            style={{ paddingTop: "env(safe-area-inset-top)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <Sidebar items={items} />
           </div>
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 sm:px-5 sm:py-2.5">
+        <header
+          className="flex items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 sm:px-5 sm:py-2.5"
+          style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
+        >
           <button
             onClick={() => setMenuAbierto((v) => !v)}
             className="-ml-1 rounded-md p-1.5 text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)] md:hidden"

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title: "Multirriesgo Córdoba",
   description: "Gestión de lotes agrícolas asegurados",
   manifest: "/manifest.json",
-  appleWebApp: { capable: true, title: "Multirriesgo", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Multirriesgo", statusBarStyle: "black-translucent" },
   icons: { apple: "/apple-touch-icon.png" },
 };
 
@@ -26,6 +26,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   // El perito usa la app con guantes y a pleno sol: que pueda agrandar.
   maximumScale: 5,
+  // Deja que el contenido llegue hasta el borde real (notch/cámara incluidos)
+  // en vez de dejar una franja negra; combinado con statusBarStyle
+  // "black-translucent" es lo que da pantalla completa de verdad en iOS.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
