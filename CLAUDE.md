@@ -18,19 +18,21 @@ node scripts/qa-<tema>.cjs    # QA end-to-end con Playwright (26 scripts)
 
 ## Mapa del código
 
-- `src/app/(dashboard)/` — secciones: resumen (`page.tsx`), `mapa`, `clientes`, `fotos`, `peritos`, `siniestros`, `admin`.
+- `src/app/(dashboard)/` — secciones: resumen (`page.tsx`), `mapa`, `tiempo`, `clientes`, `fotos`, `peritos`, `siniestros`, `admin`.
 - `src/app/api/` — `lotes`, `lotes/[loteId]/{clima,ndvi,ndvi/imagen}`, `fotos/*`, `clima/{grilla,actualizar}`, `siniestros/asignar`, `admin/usuarios`.
 - `src/components/` — `dashboard/`, `mapa/` (capas y filtros), `siniestros/`, `fotos/`.
 - `src/lib/` — lógica pura: `informe.ts` (PDF), `copernicus.ts` + `ndvi.ts` (satélite), `graficos.ts`, `permisos.ts` / `permisos-server.ts`, `colores.ts`, `campania.ts`, `cola.ts` (offline), `supabase/`.
-- `supabase/migrations/` — 36 migraciones `00NN_nombre.sql`, incrementales. Nunca editar una ya aplicada: agregar la siguiente.
+- `procesos/goes/` — tope nuboso de GOES-19 (Python). Lo corre GitHub Actions cada 10 min (`.github/workflows/tope-nuboso.yml`) y deja los PNG + `indice.json` en el bucket público `satelite`; la sección Tiempo solo los muestra (`CapaTopeNuboso`).
+- `src/lib/noticias.ts` + `api/noticias/{,actualizar}` — eventos de tiempo severo de la prensa: Google Noticias → Claude (`ANTHROPIC_API_KEY`) → Georef. Cron diario; capa `CapaNoticias` en la sección Tiempo.
+- `supabase/migrations/` — 39 migraciones `00NN_nombre.sql`, incrementales. Nunca editar una ya aplicada: agregar la siguiente.
 
 ## Reglas del proyecto
 
 - **Todo en español**: nombres de archivos, variables, funciones, commits y UI.
 - Commits en español, en indicativo, describiendo el efecto para el usuario ("Las imágenes de NDVI del informe respetan la forma del lote"). Sin prefijos `feat:`/`fix:`.
 - Roles `admin` / `perito` / `cliente` / `lectura`, aplicados con **RLS en Postgres**, no en el cliente. Un `cliente` solo ve sus lotes.
-- Nada de datos sensibles ni claves en el bundle del navegador. Credenciales (`service_role`, Copernicus, `CRON_SECRET`, Resend) solo como env vars server-side; las carga Francisco a mano en Vercel.
-- El cron diario (`vercel.json` → `/api/clima/actualizar`, 10:00 UTC) alimenta la capa de lluvia provincial.
+- Nada de datos sensibles ni claves en el bundle del navegador. Credenciales (`service_role`, Copernicus, `CRON_SECRET`, Resend, Anthropic) solo como env vars server-side; las carga Francisco a mano en Vercel.
+- Crons diarios en `vercel.json`: `/api/clima/actualizar` (10:00 UTC, capa de lluvia provincial) y `/api/noticias/actualizar` (10:30 UTC, noticias del tiempo). Lo que corre cada 10 min va en GitHub Actions, porque Vercel Hobby solo permite crons diarios.
 - **Aviso recurrente de Supabase `rls_disabled_in_public`**: es siempre `spatial_ref_sys`, de PostGIS. No hay fuga de datos y no se puede arreglar desde el proyecto. Está todo verificado y explicado en `supabase/migrations/0033_spatial_ref_sys.sql`; para re-confirmarlo, `node scripts/chequeo-rls.mjs`. No volver a investigarlo desde cero.
 
 ## Cómo quiero que trabajes acá

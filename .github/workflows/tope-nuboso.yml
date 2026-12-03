@@ -1,0 +1,33 @@
+# Tope nuboso de GOES-19 para la capa del mapa. GOES manda una imagen de disco
+# completo cada 10 minutos y aparece en AWS unos 10 minutos después del inicio
+# del barrido: se corre a los minutos 2, 12, 22… para tomarla apenas sale.
+# Los horarios de GitHub pueden atrasarse unos minutos con mucha carga.
+name: Tope nuboso GOES-19
+
+on:
+  schedule:
+    - cron: "2-59/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: tope-nuboso
+  cancel-in-progress: false
+
+jobs:
+  procesar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: procesos/goes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: procesos/goes/requirements.txt
+      - run: pip install -r procesos/goes/requirements.txt
+      - run: python procesos/goes/tope_nuboso.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

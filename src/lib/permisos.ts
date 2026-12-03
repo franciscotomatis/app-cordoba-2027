@@ -1,6 +1,7 @@
 export const SECCIONES = [
   { clave: "resumen", etiqueta: "Resumen", href: "/" },
   { clave: "mapa", etiqueta: "Mapa", href: "/mapa" },
+  { clave: "tiempo", etiqueta: "Tiempo", href: "/tiempo" },
   { clave: "clientes", etiqueta: "Clientes", href: "/clientes" },
   { clave: "siniestros", etiqueta: "Gestión de siniestros", href: "/siniestros" },
   { clave: "fotos", etiqueta: "Fotos", href: "/fotos" },

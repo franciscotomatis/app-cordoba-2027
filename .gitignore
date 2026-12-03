@@ -49,3 +49,6 @@ next-env.d.ts
 
 # archivos temporales de chequeos
 .tmp_*/
+
+.vercel
+.env*

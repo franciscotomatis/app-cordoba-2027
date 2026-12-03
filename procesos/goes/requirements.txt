@@ -1,0 +1,5 @@
+netCDF4==1.7.*
+numpy==2.*
+pillow==11.*
+pyproj==3.7.*
+requests==2.*
