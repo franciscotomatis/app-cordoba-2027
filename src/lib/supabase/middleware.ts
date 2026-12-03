@@ -31,9 +31,11 @@ export async function updateSession(request: NextRequest) {
 
   const isAuthRoute = request.nextUrl.pathname.startsWith("/login");
   const isPublicAsset = request.nextUrl.pathname.startsWith("/_next");
-  // La tarea programada entra sin sesión: se autentica con su propio secreto
-  // dentro del handler, no con una cookie.
-  const isTareaProgramada = request.nextUrl.pathname.startsWith("/api/clima/actualizar");
+  // Las tareas programadas entran sin sesión: se autentican con su propio
+  // secreto dentro del handler, no con una cookie.
+  const isTareaProgramada = ["/api/clima/actualizar", "/api/noticias/actualizar"].some((ruta) =>
+    request.nextUrl.pathname.startsWith(ruta)
+  );
 
   if (!user && !isAuthRoute && !isPublicAsset && !isTareaProgramada) {
     const url = request.nextUrl.clone();
