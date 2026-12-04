@@ -3,10 +3,6 @@
     {
       "path": "/api/clima/actualizar",
       "schedule": "0 10 * * *"
-    },
-    {
-      "path": "/api/noticias/actualizar",
-      "schedule": "30 10 * * *"
     }
   ]
 }
