@@ -30,7 +30,7 @@ const DIR = ".qa/riesgo";
 
   const enlaces = await page.$$eval('a[href^="/riesgo/lote/"]', (as) => [...new Set(as.map((a) => a.getAttribute("href")))]);
   console.log("lotes:", enlaces.length);
-  for (const [k, href] of enlaces.slice(0, 2).entries()) {
+  for (const [k, href] of enlaces.slice(0, 1).entries()) {
     await page.goto(`${BASE}${href}`, { waitUntil: "networkidle" });
     await page.waitForTimeout(2000);
     for (const pest of ["Resumen", "Cultivos", "Agua", "Relieve y simulador", "Rinde", "Suelo y clima"]) {

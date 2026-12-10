@@ -167,6 +167,12 @@ function Agua({ r, capas, activo, contorno }: { r: Resultado; capas: Capas | nul
         <Dato titulo="Agua permanente" valor={`${num(a.agua_permanente_ha, 1)} ha`} nota="lagunas, no cuenta" />
         <Dato titulo="Pago paramétrico medio" valor={`${num(a.pago_promedio_pct, 1)} %`} nota="del límite, por año" />
       </div>
+      {(a.eventos_por_napa ?? 0) > 0 && (
+        <Nota>
+          {a.eventos_por_napa} de {a.eventos.length} eventos empezaron con menos de 30 mm de lluvia en el mes previo: es
+          agua de napa alta, que el simulador de lluvia no representa.
+        </Nota>
+      )}
       <GraficoAgua agua={a} />
       {activo && (
         <div className="h-[380px] overflow-hidden rounded-md border border-[var(--color-border)] print:hidden">

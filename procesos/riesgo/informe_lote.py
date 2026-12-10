@@ -161,20 +161,17 @@ def armar(lote_geo, cache, aviso=print):
         if ag:
             g = rasters_agua["grilla"]
             rec = agua.a_grados(rasters_agua["recurrencia"], g, crs, grilla_dem)
-            if rasters_agua["pico"] is not None:
-                pico = agua.a_grados(rasters_agua["pico"], g, crs, grilla_dem)
+            cal = rasters_agua["calibracion"]
+            if cal:
+                pico = agua.a_grados(cal["mapa"], g, crs, grilla_dem)
             bajo = (relieve.rellenar(z.astype(np.float64)) - z >= 0.05) & grilla_dem.dentro
             mojado = (np.nan_to_num(rec) >= 10) & grilla_dem.dentro
             if mojado.any():
                 res["relieve"]["agua_observada_en_bajos_pct"] = redondear((mojado & bajo).sum() / mojado.sum() * 100, 1)
         sim = relieve.grilla_simulador(grilla_dem, z, rec, pico)
-        # Solo hay evento para calibrar si el satélite vio agua en una parte apreciable del lote
-        if ag and rasters_agua["fecha_pico"] and any((e["pct_max"] or 0) >= 2 for e in res["agua"]["eventos"]):
-            fp = np.datetime64(rasters_agua["fecha_pico"])
-            ll = rasters_agua["lluvia"]
-            sim["evento_pico"] = {"fecha": rasters_agua["fecha_pico"],
-                                  "lluvia_15d_mm": redondear(ll[(ll.index > fp - np.timedelta64(15, "D")) & (ll.index <= fp)].sum(), 0),
-                                  "lluvia_60d_mm": redondear(ll[(ll.index > fp - np.timedelta64(60, "D")) & (ll.index <= fp)].sum(), 0)}
+        if ag and rasters_agua["calibracion"]:
+            cal = rasters_agua["calibracion"]
+            sim["evento_pico"] = {"fecha": cal["fecha"], "lluvia_mm": cal["lluvia_mm"], "pct": cal["pct"]}
         capas["simulador"] = sim
 
     # Vegetación

@@ -30,6 +30,7 @@ export type Resultado = {
     agua_permanente_ha: number;
     anios_con_evento: number;
     anios_observados: number;
+    eventos_por_napa?: number;
     pago_promedio_pct: number | null;
     anual: {
       anio: number;
@@ -133,7 +134,7 @@ export type Simulador = {
   dentro: string;
   recurrencia?: string;
   agua_pico?: string;
-  evento_pico?: { fecha: string; lluvia_15d_mm: number; lluvia_60d_mm: number };
+  evento_pico?: { fecha: string; lluvia_mm: number; pct: number };
 };
 
 export type Capas = {

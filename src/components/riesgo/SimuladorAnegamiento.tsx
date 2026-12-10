@@ -85,7 +85,7 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
 
   useEffect(() => () => worker.current?.terminate(), []);
 
-  function correr(p: { lluvia: number; cn: number }): Promise<Resultado> {
+  function correr(p: { lluvia: number; cn: number; duracionH?: number; horasTotal?: number }): Promise<Resultado> {
     worker.current?.terminate();
     const w = new Worker(new URL("../../lib/riesgo/simulador.worker.ts", import.meta.url));
     worker.current = w;
@@ -96,8 +96,8 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
       dx: datos.celda_x_m,
       dy: datos.celda_y_m,
       lluviaMm: p.lluvia,
-      duracionH: duracion,
-      horasTotal: Math.max(horas, duracion),
+      duracionH: p.duracionH ?? duracion,
+      horasTotal: Math.max(p.horasTotal ?? horas, p.duracionH ?? duracion),
       cn: p.cn,
       manning,
       bordesAbiertos: abiertos,
@@ -150,13 +150,16 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
   async function calibrar() {
     const ev = datos.evento_pico;
     if (!ev) return;
-    const ll = Math.max(ev.lluvia_15d_mm, 1);
+    // La lluvia del evento es la del mes previo: se reparte en 5 días y se miran 7.
+    const ll = Math.max(ev.lluvia_mm, 1);
     setLluvia(Math.round(ll));
+    setDuracion(120);
+    setHoras(168);
     let mejor: Resultado | null = null;
-    for (const c of [60, 70, 78, 85, 92]) {
+    for (const c of [30, 40, 50, 60, 70, 80]) {
       setCalibrando(`Probando número de curva ${c}...`);
       setAvance(0);
-      const r = await correr({ lluvia: ll, cn: c });
+      const r = await correr({ lluvia: ll, cn: c, duracionH: 120, horasTotal: 168 });
       if (!mejor || (r.coincidencia ?? 0) > (mejor.coincidencia ?? 0)) mejor = r;
     }
     setAvance(null);
@@ -186,7 +189,7 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
         </label>
         <label className="block">
           Número de curva: {cn} <span className="text-[var(--color-ink-faint)]">(más alto = escurre más)</span>
-          <input type="range" min={50} max={98} value={cn} onChange={(e) => setCn(+e.target.value)} className="w-full" />
+          <input type="range" min={30} max={98} value={cn} onChange={(e) => setCn(+e.target.value)} className="w-full" />
         </label>
         <label className="block">
           Rugosidad (n de Manning)
@@ -204,7 +207,7 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
           <button className={boton} onClick={simular} disabled={avance !== null}>Simular</button>
           {datos.evento_pico && (
             <button className={boton} onClick={calibrar} disabled={avance !== null}
-              title={`Reproduce el evento del ${datos.evento_pico.fecha} (${datos.evento_pico.lluvia_15d_mm} mm en 15 días)`}>
+              title={`Reproduce el evento del ${datos.evento_pico.fecha}: ${datos.evento_pico.lluvia_mm} mm en los 30 días previos, ${datos.evento_pico.pct} % del lote con agua`}>
               Calibrar con el evento observado
             </button>
           )}

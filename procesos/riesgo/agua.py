@@ -128,7 +128,20 @@ def historia(lote_utm, crs, cache, aviso=print):
         "lluvia_media_anual_mm": redondear(np.mean([a["lluvia_mm"] for a in anual
                                                      if a["dias_evaluados"] > 300]), 0),
     }
-    rasters = {"grilla": grilla, "recurrencia": grilla.a_raster(recurrencia),
+    # Evento para calibrar el simulador: el de más lluvia previa (los de poca lluvia vienen de napa
+    # alta y un modelo de lluvia y escorrentía no los puede reproducir). Se toma su observación pico.
+    calibracion = None
+    con_lluvia = [e for e in eventos if (e["lluvia_30d_previa_mm"] or 0) >= 30]
+    if con_lluvia:
+        ev = max(con_lluvia, key=lambda e: e["lluvia_30d_previa_mm"])
+        sel = np.where((fechas_obs >= pd.Timestamp(ev["inicio"])) & (fechas_obs <= pd.Timestamp(ev["fin"]) + pd.Timedelta(days=1))
+                       & np.isfinite(frac))[0]
+        if len(sel):
+            k = sel[np.argmax(frac[sel])]
+            calibracion = {"fecha": fechas_obs[k].date().isoformat(), "mapa": grilla.a_raster(agua_px[k]),
+                           "lluvia_mm": ev["lluvia_30d_previa_mm"], "pct": redondear(frac[k] * 100, 1)}
+    res["eventos_por_napa"] = sum(1 for e in eventos if (e["lluvia_30d_previa_mm"] or 0) < 30)
+    rasters = {"grilla": grilla, "recurrencia": grilla.a_raster(recurrencia), "calibracion": calibracion,
                "anios": grilla.a_raster(anios_px),
                "pico": grilla.a_raster(agua_px[pico]) if pico is not None else None,
                "fecha_pico": fechas_obs[pico].date().isoformat() if pico is not None else None,

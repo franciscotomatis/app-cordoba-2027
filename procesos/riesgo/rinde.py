@@ -42,8 +42,11 @@ def serie_depto(tabla, nombre_magyp, anios=20):
 
 def _ventana(campania, ventana, cultivo):
     a0 = int(campania[:4])
-    anio = a0 if cultivo == "Trigo" else a0 + 1
-    return f"{anio}-{ventana[0]}", f"{anio}-{ventana[1]}"
+    if cultivo == "Trigo":
+        return f"{a0}-{ventana[0]}", f"{a0}-{ventana[1]}"
+    # Ventanas que cruzan el año nuevo (diciembre a febrero) empiezan en el primer año de la campaña
+    inicio = a0 if ventana[0] > ventana[1] else a0 + 1
+    return f"{inicio}-{ventana[0]}", f"{a0 + 1}-{ventana[1]}"
 
 
 def historico(grilla, clases_mnc, lote_dentro, tabla, maximo_ndvi, aviso=print):
