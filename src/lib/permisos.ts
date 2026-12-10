@@ -9,6 +9,13 @@ export const SECCIONES = [
   { clave: "admin", etiqueta: "Administración", href: "/admin" },
 ] as const;
 
+/** Menú de la app Riesgo de lote (bancos y aseguradoras). Se entra con el permiso `app:riesgo`. */
+export const SECCIONES_RIESGO = [
+  { clave: "lotes", etiqueta: "Lotes", href: "/riesgo" },
+  { clave: "nuevo", etiqueta: "Nuevo lote", href: "/riesgo/nuevo" },
+  { clave: "finanzas", etiqueta: "Finanzas", href: "/riesgo/finanzas" },
+] as const;
+
 export const ACCIONES = [
   { clave: "subir_fotos", etiqueta: "Subir fotos de campo" },
   { clave: "cambiar_estado", etiqueta: "Cambiar estado de siniestros" },

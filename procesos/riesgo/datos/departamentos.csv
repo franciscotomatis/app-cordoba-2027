@@ -1,0 +1,509 @@
+provincia,departamento,departamento_id
+Buenos Aires,sin definir,06000
+Buenos Aires,Adolfo Alsina,06007
+Buenos Aires,Adolfo Gonzales Chaves,06014
+Buenos Aires,Alberti,06021
+Buenos Aires,Almirante Brown,06028
+Buenos Aires,Avellaneda,06035
+Buenos Aires,Ayacucho,06042
+Buenos Aires,Azul,06049
+Buenos Aires,Bahía Blanca,06056
+Buenos Aires,Balcarce,06063
+Buenos Aires,Baradero,06070
+Buenos Aires,Arrecifes,06077
+Buenos Aires,Benito Juárez,06084
+Buenos Aires,Berazategui,06091
+Buenos Aires,Berisso,06098
+Buenos Aires,Bolívar,06105
+Buenos Aires,Bragado,06112
+Buenos Aires,Brandsen,06119
+Buenos Aires,Campana,06126
+Buenos Aires,Cañuelas,06134
+Buenos Aires,Capitán Sarmiento,06140
+Buenos Aires,Carlos Casares,06147
+Buenos Aires,Carlos Tejedor,06154
+Buenos Aires,Carmen de Areco,06161
+Buenos Aires,Castelli,06168
+Buenos Aires,Colón,06175
+Buenos Aires,Coronel de Marina Leonardo Rosales,06182
+Buenos Aires,Coronel Dorrego,06189
+Buenos Aires,Coronel Pringles,06196
+Buenos Aires,Coronel Suárez,06203
+Buenos Aires,Chacabuco,06210
+Buenos Aires,Chascomús,06217
+Buenos Aires,Chivilcoy,06224
+Buenos Aires,Daireaux,06231
+Buenos Aires,Dolores,06238
+Buenos Aires,Escobar,06252
+Buenos Aires,Esteban Echeverría,06260
+Buenos Aires,Exaltación de la Cruz,06266
+Buenos Aires,Florencio Varela,06274
+Buenos Aires,Florentino Ameghino,06277
+Buenos Aires,General Alvarado,06280
+Buenos Aires,General Alvear,06287
+Buenos Aires,General Arenales,06294
+Buenos Aires,General Belgrano,06301
+Buenos Aires,General Guido,06308
+Buenos Aires,General Juan Madariaga,06315
+Buenos Aires,General La Madrid,06322
+Buenos Aires,General Las Heras,06329
+Buenos Aires,General Lavalle,06336
+Buenos Aires,General Paz,06343
+Buenos Aires,General Pinto,06351
+Buenos Aires,General Pueyrredón,06357
+Buenos Aires,General Rodríguez,06364
+Buenos Aires,Ciudad Libertador San Martín,06371
+Buenos Aires,General Viamonte,06385
+Buenos Aires,General Villegas,06392
+Buenos Aires,Guaminí,06399
+Buenos Aires,Hipólito Yrigoyen,06406
+Buenos Aires,Junín,06413
+Buenos Aires,La Matanza,06427
+Buenos Aires,Lanús,06434
+Buenos Aires,La Plata,06441
+Buenos Aires,Laprida,06448
+Buenos Aires,Las Flores,06455
+Buenos Aires,Leandro N. Alem,06462
+Buenos Aires,Lezama,06466
+Buenos Aires,Lincoln,06469
+Buenos Aires,Lobería,06476
+Buenos Aires,Lobos,06483
+Buenos Aires,Luján,06497
+Buenos Aires,Magdalena,06505
+Buenos Aires,Maipú,06511
+Buenos Aires,Mar Chiquita,06518
+Buenos Aires,Marcos Paz,06525
+Buenos Aires,Mercedes,06532
+Buenos Aires,Merlo,06539
+Buenos Aires,Monte,06547
+Buenos Aires,Moreno,06560
+Buenos Aires,Morón,06568
+Buenos Aires,Navarro,06574
+Buenos Aires,Necochea,06581
+Buenos Aires,9 de Julio,06588
+Buenos Aires,Olavarría,06595
+Buenos Aires,Patagones,06602
+Buenos Aires,Pehuajó,06609
+Buenos Aires,Pellegrini,06616
+Buenos Aires,Pergamino,06623
+Buenos Aires,Pila,06630
+Buenos Aires,Pilar,06638
+Buenos Aires,Puán,06651
+Buenos Aires,Punta Indio,06655
+Buenos Aires,Quilmes,06658
+Buenos Aires,Ramallo,06665
+Buenos Aires,Rauch,06672
+Buenos Aires,Rivadavia,06679
+Buenos Aires,Rojas,06686
+Buenos Aires,Roque Pérez,06693
+Buenos Aires,Saavedra,06700
+Buenos Aires,Saladillo,06707
+Buenos Aires,Salto,06714
+Buenos Aires,Salliqueló,06721
+Buenos Aires,San Andrés de Giles,06728
+Buenos Aires,San Antonio de Areco,06735
+Buenos Aires,San Cayetano,06742
+Buenos Aires,San Fernando,06749
+Buenos Aires,San Isidro,06756
+Buenos Aires,San Nicolás,06763
+Buenos Aires,San Pedro,06770
+Buenos Aires,San Vicente,06778
+Buenos Aires,Suipacha,06784
+Buenos Aires,Tandil,06791
+Buenos Aires,Tapalqué,06798
+Buenos Aires,Tordillo,06812
+Buenos Aires,Tornquist,06819
+Buenos Aires,Trenque Lauquen,06826
+Buenos Aires,Tres Arroyos,06833
+Buenos Aires,Tres de Febrero,06840
+Buenos Aires,Tres Lomas,06847
+Buenos Aires,25 de Mayo,06854
+Buenos Aires,Villarino,06875
+Buenos Aires,Zárate,06882
+Catamarca,sin definir,10000
+Catamarca,Ambato,10007
+Catamarca,Ancasti,10014
+Catamarca,Andalgalá,10021
+Catamarca,Antofagasta de la Sierra,10028
+Catamarca,Belén,10035
+Catamarca,Capayán,10042
+Catamarca,Capital,10049
+Catamarca,El Alto,10056
+Catamarca,Fray Mamerto Esquiú,10063
+Catamarca,La Paz,10070
+Catamarca,Paclín,10077
+Catamarca,Pomán,10084
+Catamarca,Santa María,10091
+Catamarca,Santa Rosa,10098
+Catamarca,Tinogasta,10105
+Catamarca,Valle Viejo,10112
+Córdoba,sin definir,14000
+Córdoba,Calamuchita,14007
+Córdoba,Capital,14014
+Córdoba,Colón,14021
+Córdoba,Cruz del Eje,14028
+Córdoba,General Roca,14035
+Córdoba,General San Martín,14042
+Córdoba,Ischilín,14049
+Córdoba,Juárez Celman,14056
+Córdoba,Marcos Juárez,14063
+Córdoba,Minas,14070
+Córdoba,Pocho,14077
+Córdoba,Presidente Roque Sáenz Peña,14084
+Córdoba,Punilla,14091
+Córdoba,Río Cuarto,14098
+Córdoba,Río Primero,14105
+Córdoba,Río Seco,14112
+Córdoba,Río Segundo,14119
+Córdoba,San Alberto,14126
+Córdoba,San Javier,14133
+Córdoba,San Justo,14140
+Córdoba,Santa María,14147
+Córdoba,Sobremonte,14154
+Córdoba,Tercero Arriba,14161
+Córdoba,Totoral,14168
+Córdoba,Tulumba,14175
+Córdoba,Unión,14182
+Corrientes,sin definir,18000
+Corrientes,Bella Vista,18007
+Corrientes,Berón de Astrada,18014
+Corrientes,Capital,18021
+Corrientes,Concepción,18028
+Corrientes,Curuzu Cuatia,18035
+Corrientes,Empedrado,18042
+Corrientes,Esquina,18049
+Corrientes,General Alvear,18056
+Corrientes,General Paz,18063
+Corrientes,Goya,18070
+Corrientes,Itatí,18077
+Corrientes,Ituzaingó,18084
+Corrientes,Lavalle,18091
+Corrientes,Mburucuyá,18098
+Corrientes,Mercedes,18105
+Corrientes,Monte Caseros,18112
+Corrientes,Paso de los Libres,18119
+Corrientes,Saladas,18126
+Corrientes,San Cosme,18133
+Corrientes,San Luis del Palmar,18140
+Corrientes,San Martín,18147
+Corrientes,San Miguel,18154
+Corrientes,San Roque,18161
+Corrientes,Santo Tomé,18168
+Corrientes,Sauce,18175
+Chaco,sin definir,22000
+Chaco,Almirante Brown,22007
+Chaco,Bermejo,22014
+Chaco,Comandante Fernández,22021
+Chaco,Chacabuco,22028
+Chaco,12 de Octubre,22036
+Chaco,2 de Abril,22039
+Chaco,Fray Justo Santa María de Oro,22043
+Chaco,General Belgrano,22049
+Chaco,General Donovan,22056
+Chaco,General Güemes,22063
+Chaco,Independencia,22070
+Chaco,Libertad,22077
+Chaco,Libertador General San Martín,22084
+Chaco,Maipú,22091
+Chaco,Mayor Luis J. Fontana,22098
+Chaco,9 de Julio,22105
+Chaco,O'Higgins,22112
+Chaco,Presidencia de la Plaza,22119
+Chaco,1° de Mayo,22126
+Chaco,Quitilipi,22133
+Chaco,San Fernando,22140
+Chaco,San Lorenzo,22147
+Chaco,Sargento Cabral,22154
+Chaco,Tapenagá,22161
+Chaco,25 de Mayo,22168
+Chubut,sin definir,26000
+Chubut,Biedma,26007
+Chubut,Cushamen,26014
+Chubut,Escalante,26021
+Chubut,Florentino Ameghino,26028
+Chubut,Futaleufú,26035
+Chubut,Gaiman,26042
+Chubut,Languiñeo,26056
+Chubut,Paso de Indios,26070
+Chubut,Rawson,26077
+Chubut,Río Senguer,26084
+Chubut,Sarmiento,26091
+Chubut,Tehuelches,26098
+Chubut,Telsen,26105
+Entre Ríos,sin definir,30000
+Entre Ríos,Colón,30008
+Entre Ríos,Concordia,30015
+Entre Ríos,Diamante,30021
+Entre Ríos,Federación,30028
+Entre Ríos,Federal,30035
+Entre Ríos,Feliciano,30042
+Entre Ríos,Gualeguay,30049
+Entre Ríos,Gualeguaychú,30056
+Entre Ríos,La Paz,30070
+Entre Ríos,Nogoyá,30077
+Entre Ríos,Paraná,30084
+Entre Ríos,San Salvador,30088
+Entre Ríos,Tala,30091
+Entre Ríos,Uruguay,30098
+Entre Ríos,Victoria,30105
+Entre Ríos,Villaguay,30113
+Formosa,sin definir,34000
+Formosa,Bermejo,34007
+Formosa,Formosa,34014
+Formosa,Laishí,34021
+Formosa,Matacos,34028
+Formosa,Patiño,34035
+Formosa,Pilagás,34042
+Formosa,Pilcomayo,34049
+Formosa,Pirané,34056
+Jujuy,sin definir,38000
+Jujuy,Cochinoca,38007
+Jujuy,El Carmen,38014
+Jujuy,Dr. Manuel Belgrano,38021
+Jujuy,Humahuaca,38028
+Jujuy,Ledesma,38035
+Jujuy,Palpalá,38042
+Jujuy,Rinconada,38049
+Jujuy,San Antonio,38056
+Jujuy,San Pedro,38063
+Jujuy,Santa Bárbara,38070
+Jujuy,Santa Catalina,38077
+Jujuy,Susques,38084
+Jujuy,Tilcara,38094
+Jujuy,Tumbaya,38098
+Jujuy,Valle Grande,38105
+Jujuy,Yaví,38112
+La Pampa,sin definir,42000
+La Pampa,Atreucó,42007
+La Pampa,Caleu Caleu,42014
+La Pampa,Capital,42021
+La Pampa,Catriló,42028
+La Pampa,Conhelo,42035
+La Pampa,Curacó,42042
+La Pampa,Chalileo,42049
+La Pampa,Chapaleufú,42056
+La Pampa,Guatraché,42070
+La Pampa,Hucal,42077
+La Pampa,Lihuel Calel,42084
+La Pampa,Limay Mahuida,42091
+La Pampa,Loventué,42098
+La Pampa,Maracó,42105
+La Pampa,Puelén,42112
+La Pampa,Quemú Quemú,42119
+La Pampa,Rancul,42126
+La Pampa,Realicó,42133
+La Pampa,Toay,42140
+La Pampa,Trenel,42147
+La Pampa,Utracán,42154
+La Rioja,sin definir,46000
+La Rioja,Arauco,46007
+La Rioja,Capital,46014
+La Rioja,Castro Barros,46021
+La Rioja,Chamical,46035
+La Rioja,Chilecito,46042
+La Rioja,Famatina,46049
+La Rioja,General Ángel V. Peñaloza,46056
+La Rioja,General Belgrano,46063
+La Rioja,General Juan F. Quiroga,46070
+La Rioja,General Lamadrid,46077
+La Rioja,General Ocampo,46084
+La Rioja,Independencia,46105
+La Rioja,Rosario Vera Peñaloza,46112
+La Rioja,San Blas de Los Sauces,46119
+La Rioja,Sanagasta,46126
+Mendoza,sin definir,50000
+Mendoza,Capital,50007
+Mendoza,General Alvear,50014
+Mendoza,Godoy Cruz,50021
+Mendoza,Guaymallén,50028
+Mendoza,Junín,50035
+Mendoza,La Paz,50042
+Mendoza,Las Heras,50049
+Mendoza,Lavalle,50056
+Mendoza,Luján de Cuyo,50063
+Mendoza,Maipú,50070
+Mendoza,Malargüe,50077
+Mendoza,Rivadavia,50084
+Mendoza,San Carlos,50091
+Mendoza,San Martín,50098
+Mendoza,San Rafael,50105
+Mendoza,Santa Rosa,50112
+Mendoza,Tunuyán,50119
+Mendoza,Tupungato,50126
+Misiones,sin definir,54000
+Misiones,Apóstoles,54007
+Misiones,Cainguás,54014
+Misiones,Candelaria,54021
+Misiones,Capital,54028
+Misiones,Concepción,54035
+Misiones,Eldorado,54042
+Misiones,General Manuel Belgrano,54049
+Misiones,Guaraní,54056
+Misiones,Iguazú,54063
+Misiones,Leandro N. Alem,54070
+Misiones,Libertador General San Martín,54077
+Misiones,Montecarlo,54084
+Misiones,Oberá,54091
+Misiones,San Ignacio,54098
+Misiones,San Javier,54105
+Misiones,San Pedro,54112
+Misiones,25 de Mayo,54119
+Neuquén,sin definir,58000
+Neuquén,Aluminé,58007
+Neuquén,Añelo,58014
+Neuquén,Collón Curá,58028
+Neuquén,Confluencia,58035
+Neuquén,Chos Malal,58042
+Neuquén,Huiliches,58049
+Neuquén,Lácar,58056
+Neuquén,Loncopué,58063
+Neuquén,Los Lagos,58070
+Neuquén,Minas,58077
+Neuquén,Ñorquín,58084
+Neuquén,Pehuenches,58091
+Neuquén,Picún Leufú,58098
+Neuquén,Picunches,58105
+Neuquén,Zapala,58112
+Río Negro,sin definir,62000
+Río Negro,Adolfo Alsina,62007
+Río Negro,Avellaneda,62014
+Río Negro,Bariloche,62021
+Río Negro,Conesa,62028
+Río Negro,El Cuy,62035
+Río Negro,General Roca,62042
+Río Negro,9 de julio,62049
+Río Negro,Ñorquinco,62056
+Río Negro,Pichi Mahuida,62063
+Río Negro,Pilcaniyeu,62070
+Río Negro,San Antonio,62077
+Río Negro,Valcheta,62084
+Salta,sin definir,66000
+Salta,Anta,66007
+Salta,Cachi,66014
+Salta,Cafayate,66021
+Salta,Capital,66028
+Salta,Cerrillos,66035
+Salta,Chicoana,66042
+Salta,General Güemes,66049
+Salta,General José de San Martín,66056
+Salta,Guachipas,66063
+Salta,Iruya,66070
+Salta,La Caldera,66077
+Salta,La Candelaria,66084
+Salta,La Poma,66091
+Salta,La Viña,66098
+Salta,Los Andes,66105
+Salta,Metán,66112
+Salta,Molinos,66119
+Salta,Orán,66126
+Salta,Rivadavia,66133
+Salta,Rosario de la Frontera,66140
+Salta,Rosario de Lerma,66147
+Salta,San Carlos,66154
+Salta,Santa Victoria,66161
+San Juan,sin definir,70000
+San Juan,Albardón,70007
+San Juan,Angaco,70014
+San Juan,Calingasta,70021
+San Juan,Capital,70028
+San Juan,Caucete,70035
+San Juan,Chimbas,70042
+San Juan,Iglesia,70049
+San Juan,Jáchal,70056
+San Juan,9 de Julio,70063
+San Juan,Pocito,70070
+San Juan,Rawson,70077
+San Juan,Rivadavia,70084
+San Juan,San Martín,70091
+San Juan,Santa Lucía,70098
+San Juan,Sarmiento,70105
+San Juan,Ullum,70112
+San Juan,Valle Fértil,70119
+San Juan,25 de Mayo,70126
+San Juan,Zonda,70133
+San Luis,sin definir,74000
+San Luis,Ayacucho,74007
+San Luis,Belgrano,74014
+San Luis,Coronel Pringles,74021
+San Luis,Chacabuco,74028
+San Luis,General Pedernera,74035
+San Luis,Gobernador Dupuy,74042
+San Luis,Junín,74049
+San Luis,Juan Martín de Pueyrredón,74056
+San Luis,Libertador General San Martín,74063
+Santa Cruz,sin definir,78000
+Santa Cruz,Corpen Aike,78007
+Santa Cruz,Deseado,78014
+Santa Cruz,Güer Aike,78021
+Santa Cruz,Lago Argentino,78028
+Santa Cruz,Lago Buenos Aires,78035
+Santa Cruz,Magallanes,78042
+Santa Cruz,Río Chico,78049
+Santa Fe,sin definir,82000
+Santa Fe,Belgrano,82007
+Santa Fe,Caseros,82014
+Santa Fe,Castellanos,82021
+Santa Fe,Villa Constitución,82028
+Santa Fe,Garay,82035
+Santa Fe,General López,82042
+Santa Fe,General Obligado,82049
+Santa Fe,Iriondo,82056
+Santa Fe,La Capital,82063
+Santa Fe,Las Colonias,82070
+Santa Fe,9 de Julio,82077
+Santa Fe,Rosario,82084
+Santa Fe,San Cristóbal,82091
+Santa Fe,San Javier,82098
+Santa Fe,San Jerónimo,82105
+Santa Fe,San Justo,82112
+Santa Fe,San Lorenzo,82119
+Santa Fe,San Martín,82126
+Santa Fe,Vera,82133
+Santiago del Estero,sin definir,86000
+Santiago del Estero,Aguirre,86007
+Santiago del Estero,Alberdi,86014
+Santiago del Estero,Atamisqui,86021
+Santiago del Estero,Avellaneda,86028
+Santiago del Estero,Banda,86035
+Santiago del Estero,Belgrano,86042
+Santiago del Estero,Capital,86049
+Santiago del Estero,Copo,86056
+Santiago del Estero,Choya,86063
+Santiago del Estero,Figueroa,86070
+Santiago del Estero,General Taboada,86077
+Santiago del Estero,Guasayán,86084
+Santiago del Estero,Jiménez,86091
+Santiago del Estero,Juan F. Ibarra,86098
+Santiago del Estero,Loreto,86105
+Santiago del Estero,Mitre,86112
+Santiago del Estero,Moreno,86119
+Santiago del Estero,Ojo de Agua,86126
+Santiago del Estero,Pellegrini,86133
+Santiago del Estero,Quebrachos,86140
+Santiago del Estero,Río Hondo,86147
+Santiago del Estero,Rivadavia,86154
+Santiago del Estero,Robles,86161
+Santiago del Estero,Salavina,86168
+Santiago del Estero,San Martín,86175
+Santiago del Estero,Sarmiento,86182
+Santiago del Estero,Silípica,86189
+Tucumán,sin definir,90000
+Tucumán,Burruyacú,90007
+Tucumán,Cruz Alta,90014
+Tucumán,Chicligasta,90021
+Tucumán,Famaillá,90028
+Tucumán,Graneros,90035
+Tucumán,Juan Bautista Alberdi,90042
+Tucumán,La Cocha,90049
+Tucumán,Leales,90056
+Tucumán,Lules,90063
+Tucumán,Monteros,90070
+Tucumán,Río Chico,90077
+Tucumán,Capital,90084
+Tucumán,Simoca,90091
+Tucumán,Tafí del Valle,90098
+Tucumán,Tafí Viejo,90105
+Tucumán,Trancas,90112
+Tucumán,Yerba Buena,90119
+Tierra del Fuego,sin definir,94000
+,,

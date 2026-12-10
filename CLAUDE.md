@@ -24,7 +24,8 @@ node scripts/qa-<tema>.cjs    # QA end-to-end con Playwright (26 scripts)
 - `src/lib/` — lógica pura: `informe.ts` (PDF), `copernicus.ts` + `ndvi.ts` (satélite), `graficos.ts`, `permisos.ts` / `permisos-server.ts`, `colores.ts`, `campania.ts`, `cola.ts` (offline), `supabase/`.
 - `procesos/goes/` — tope nuboso de GOES-19 (Python). Lo corre GitHub Actions cada 10 min (`.github/workflows/tope-nuboso.yml`) y deja los PNG + `indice.json` en el bucket público `satelite`; la sección Tiempo solo los muestra (`CapaTopeNuboso`).
 - `src/lib/noticias.ts` + `api/noticias/{,actualizar}` — eventos de tiempo severo de la prensa: Google Noticias → Claude (`ANTHROPIC_API_KEY`) → Georef. Cron diario; capa `CapaNoticias` en la sección Tiempo.
-- `supabase/migrations/` — 39 migraciones `00NN_nombre.sql`, incrementales. Nunca editar una ya aplicada: agregar la siguiente.
+- **App Riesgo de lote** (para bancos y aseguradoras; convive en el mismo proyecto y base, se entra con el permiso `app:riesgo`): después del login, `/elegir` deja elegir entre Multirriesgo y esta app. Rutas en `src/app/riesgo/` (lotes, nuevo, `lote/[id]`, finanzas), componentes en `src/components/riesgo/`, lógica en `src/lib/riesgo/` (el simulador de anegamiento corre en `simulador.worker.ts`). Tablas `rl_lote` y `rl_informe` (migración 0040). La web solo pide informes; los arma `procesos/riesgo/informe_lote.py` (Earth Engine, Mapa Nacional de Cultivos desde el release `mnc-v1`, AquaCrop), cada 15 min en `.github/workflows/informe-lote.yml` o a mano con `--cola`. Finanzas usa APIs públicas (BCRA, dolarapi, pizarra BCR) en `src/lib/riesgo/mercado.ts`.
+- `supabase/migrations/` — 40 migraciones `00NN_nombre.sql`, incrementales. Nunca editar una ya aplicada: agregar la siguiente.
 
 ## Reglas del proyecto
 

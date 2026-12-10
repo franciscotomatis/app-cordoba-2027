@@ -36,6 +36,7 @@ export default async function DashboardLayout({
       items={items}
       nombre={profile?.nombre_completo ?? profile?.email ?? user.email ?? ""}
       etiquetaRol={ETIQUETA_ROL[rol] ?? rol}
+      cambiarApp={puede(permisos, "app:riesgo")}
     >
       {children}
     </Shell>

@@ -31,7 +31,7 @@ export default function LoginPage() {
 
     // Recarga completa para empezar sin nada cacheado de una sesión anterior.
     invalidarLotes();
-    window.location.href = "/";
+    window.location.href = "/elegir";
   }
 
   return (

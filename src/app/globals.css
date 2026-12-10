@@ -194,3 +194,8 @@ body {
 .leaflet-tooltip.etiqueta-departamento::before {
   display: none;
 }
+
+/* Capas raster del informe de lotes: píxeles nítidos, sin suavizado. */
+.pixelado {
+  image-rendering: pixelated;
+}

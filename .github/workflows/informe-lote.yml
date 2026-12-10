@@ -1,0 +1,52 @@
+# Informes de "Riesgo de lote": toma los pedidos pendientes de rl_informe y los procesa con
+# Earth Engine. Corre cada 15 minutos; si no hay pedidos, termina en segundos.
+# Secretos: RIESGO_DB_URL (conexión a Postgres de Supabase) y GEE_CUENTA_SERVICIO (JSON de la
+# cuenta de servicio de Earth Engine). Sin ellos, sale sin hacer nada.
+name: Informes de lotes
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: informe-lote
+  cancel-in-progress: false
+
+jobs:
+  procesar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      RIESGO_DB_URL: ${{ secrets.RIESGO_DB_URL }}
+      GEE_CUENTA_SERVICIO: ${{ secrets.GEE_CUENTA_SERVICIO }}
+    steps:
+      - name: Ver si hay credenciales
+        id: hay
+        run: |
+          if [ -z "$RIESGO_DB_URL" ] || [ -z "$GEE_CUENTA_SERVICIO" ]; then
+            echo "Faltan los secretos RIESGO_DB_URL o GEE_CUENTA_SERVICIO: no se procesa nada."
+            echo "seguir=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "seguir=si" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Ver si hay pedidos
+        if: steps.hay.outputs.seguir == 'si'
+        id: pedidos
+        run: |
+          n=$(psql "$RIESGO_DB_URL" -tAc "select count(*) from rl_informe where estado = 'pendiente'")
+          echo "Pedidos pendientes: $n"
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.pedidos.outputs.n != '' && steps.pedidos.outputs.n != '0'
+      - uses: actions/setup-python@v5
+        if: steps.pedidos.outputs.n != '' && steps.pedidos.outputs.n != '0'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: procesos/riesgo/requirements.txt
+      - name: Procesar
+        if: steps.pedidos.outputs.n != '' && steps.pedidos.outputs.n != '0'
+        run: |
+          pip install -r procesos/riesgo/requirements.txt
+          python procesos/riesgo/informe_lote.py --cola

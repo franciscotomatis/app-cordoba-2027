@@ -11,6 +11,10 @@ import {
   Camera,
   HardHat,
   Settings,
+  Layers,
+  PlusSquare,
+  Landmark,
+  CloudSun,
 } from "lucide-react";
 
 const ICONOS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -21,23 +25,30 @@ const ICONOS: Record<string, React.ComponentType<{ className?: string }>> = {
   fotos: Camera,
   peritos: HardHat,
   admin: Settings,
+  tiempo: CloudSun,
+  lotes: Layers,
+  nuevo: PlusSquare,
+  finanzas: Landmark,
 };
 
 export type ItemMenu = { clave: string; etiqueta: string; href: string };
 
-export function Sidebar({ items }: { items: ItemMenu[] }) {
+export function Sidebar({ items, marca }: { items: ItemMenu[]; marca?: React.ReactNode }) {
   const pathname = usePathname();
 
   return (
     <nav className="flex w-52 shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)]">
       <div className="px-4 py-4">
-        <Marca />
+        {marca ?? <Marca />}
       </div>
 
       <ul className="flex flex-1 flex-col gap-0.5 px-2 py-2">
         {items.map(({ clave, etiqueta, href }) => {
           const Icono = ICONOS[clave] ?? LayoutDashboard;
-          const activo = href === "/" ? pathname === "/" : pathname.startsWith(href);
+          const activo =
+            href === "/" || href === "/riesgo"
+              ? pathname === href || (href === "/riesgo" && pathname.startsWith("/riesgo/lote"))
+              : pathname.startsWith(href);
           return (
             <li key={href}>
               <Link
