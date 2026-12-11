@@ -82,12 +82,12 @@ def analizar(lote, aviso=print):
     }
     rel = z - zmin
     tope = max(float(np.percentile(rel[d], 98)), 0.5)
+    vmax_bajos = max(float(np.percentile(prof[bajo], 95)) if bajo.any() else 0.2, 0.1)
     capas = {
         "limites": grilla.limites,
         "elevacion": {"png": png(rel, "terrain", -0.2, tope, None, 0.8), "rango_m": redondear(tope)},
-        "bajos": {"png": png(np.where(prof >= 0.05, prof, np.nan), "Blues", 0,
-                             max(float(np.percentile(prof[bajo], 95)) if bajo.any() else 0.2, 0.1),
-                             None, 0.85)},
+        "bajos": {"png": png(np.where(prof >= 0.05, prof, np.nan), "Blues", 0, vmax_bajos, None, 0.85),
+                  "vmax_m": redondear(vmax_bajos)},
     }
     return res, capas, grilla, z
 

@@ -143,7 +143,7 @@ export type Capas = {
   anios_con_agua?: { png: string; max: number };
   ambientes?: { png: string };
   cultivo_ultimo?: { png: string; limites: Limites; campania: string };
-  relieve?: { limites: Limites; elevacion: { png: string; rango_m: number }; bajos: { png: string } };
+  relieve?: { limites: Limites; elevacion: { png: string; rango_m: number }; bajos: { png: string; vmax_m?: number } };
   simulador?: Simulador;
 };
 
@@ -158,4 +158,19 @@ export type LoteRiesgo = {
   informe_estado: "pendiente" | "procesando" | "listo" | "error" | null;
   informe_pedido: string | null;
   informe_terminado: string | null;
+};
+
+/** Nivel general de un lote: el peor de sus semáforos. */
+export function nivelGeneral(semaforos: { nivel: Nivel }[] | null | undefined): Nivel | null {
+  if (!semaforos?.length) return null;
+  if (semaforos.some((s) => s.nivel === "rojo")) return "rojo";
+  if (semaforos.some((s) => s.nivel === "amarillo")) return "amarillo";
+  return "verde";
+}
+
+export const COLOR_NIVEL_MAPA: Record<Nivel | "sin", string> = {
+  verde: "#2f9e5b",
+  amarillo: "#e0a400",
+  rojo: "#d64545",
+  sin: "#ffd84d",
 };

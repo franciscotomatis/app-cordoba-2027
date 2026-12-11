@@ -7,7 +7,10 @@ import type { Capas, LoteRiesgo, Nivel, Resultado } from "@/lib/riesgo/tipos";
 import { MapaInforme, SimuladorAnegamiento } from "./cargarMapa";
 import {
   GraficoAgua,
+  GraficoCultivos,
+  GraficoCurvaSuperficie,
   GraficoLluvia,
+  GraficoRangoRinde,
   GraficoNdvi,
   GraficoRindeHistorico,
   GraficoRindeSimulado,
@@ -45,9 +48,9 @@ const fecha = (iso: string) => new Date(iso + (iso.length === 10 ? "T12:00" : ""
 
 function Dato({ titulo, valor, nota }: { titulo: string; valor: string; nota?: string }) {
   return (
-    <div className="rounded-md border border-[var(--color-border)] px-3 py-2">
+    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5">
       <p className="text-[11px] uppercase tracking-wide text-[var(--color-ink-faint)]">{titulo}</p>
-      <p className="mono text-[16px] font-semibold">{valor}</p>
+      <p className="mono mt-1 text-[18px] font-semibold leading-tight">{valor}</p>
       {nota && <p className="text-[11.5px] text-[var(--color-ink-muted)]">{nota}</p>}
     </div>
   );
@@ -116,7 +119,8 @@ function Resumen({ r }: { r: Resultado }) {
       </div>
       {Object.keys(sim).length > 0 && (
         <div>
-          <p className="mb-1.5 text-[13px] font-medium">Rinde esperable en el lote (kg/ha)</p>
+          <GraficoRangoRinde simulado={sim} />
+          <div className="mt-2" />
           <Tabla
             cabeza={["Cultivo", "Año malo (P10)", "Año medio (P50)", "Año bueno (P90)", "Variación", "Confianza"]}
             filas={Object.entries(sim).map(([c, s]) => [c, num(s.p10_kg), num(s.p50_kg), num(s.p90_kg), `${num(s.cv_pct)} %`, confianza(s.correlacion_depto)])}
@@ -144,6 +148,7 @@ function Cultivos({ r }: { r: Resultado }) {
       .join(", ");
   return (
     <div className="space-y-3">
+      <GraficoCultivos cultivos={r.cultivos} />
       <Tabla
         cabeza={["Campaña", "Rotación", "Verano", "Invierno"]}
         filas={r.cultivos.map((c) => [c.campania, c.secuencia, pct(c.verano), pct(c.invierno)])}
@@ -213,6 +218,7 @@ function Relieve({ r, capas, activo, contorno }: { r: Resultado; capas: Capas | 
           <Dato titulo="Agua observada en bajos" valor={`${num(x.agua_observada_en_bajos_pct)} %`} nota="coincidencia relieve / satélite" />
         )}
       </div>
+      <GraficoCurvaSuperficie relieve={x} />
       <Tabla
         cabeza={["Hasta (m sobre la cota mínima)", "ha", "% del lote"]}
         filas={x.curva_superficie.map((c) => [`+${num(c.sobre_minimo_m, 2)} m`, num(c.ha, 1), num(c.pct, 1)])}

@@ -30,7 +30,7 @@ const DIR = ".qa/riesgo";
 
   const enlaces = await page.$$eval('a[href^="/riesgo/lote/"]', (as) => [...new Set(as.map((a) => a.getAttribute("href")))]);
   console.log("lotes:", enlaces.length);
-  for (const [k, href] of enlaces.slice(0, 1).entries()) {
+  for (const [k, href] of enlaces.slice(-1).entries()) {
     await page.goto(`${BASE}${href}`, { waitUntil: "networkidle" });
     await page.waitForTimeout(2000);
     for (const pest of ["Resumen", "Cultivos", "Agua", "Relieve y simulador", "Rinde", "Suelo y clima"]) {
@@ -38,9 +38,9 @@ const DIR = ".qa/riesgo";
       await page.waitForTimeout(pest === "Agua" || pest.startsWith("Relieve") ? 4000 : 1200);
       await page.screenshot({ path: `${DIR}/3-lote${k}-${pest.split(" ")[0].toLowerCase()}.png`, fullPage: true });
       if (pest.startsWith("Relieve")) {
-        const calibrar = page.getByRole("button", { name: "Calibrar con el evento observado" });
-        const boton = (await calibrar.count()) ? calibrar : page.getByRole("button", { name: "Simular", exact: true });
-        await boton.click();
+        await page.getByRole("button", { name: "Simular", exact: true }).click();
+        await page.waitForTimeout(5000);
+        await page.screenshot({ path: `${DIR}/3-lote${k}-pelicula.png`, fullPage: true });
         await page.waitForFunction(() => /ha<\/b> con más de 5 cm/.test(document.body.innerHTML), null, { timeout: 240000 });
         await page.screenshot({ path: `${DIR}/3-lote${k}-simulacion.png`, fullPage: true });
         const txt = await page.locator("text=con más de 5 cm").first().locator("..").locator("..").innerText();
@@ -52,6 +52,9 @@ const DIR = ".qa/riesgo";
   await page.goto(`${BASE}/riesgo/finanzas`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${DIR}/4-finanzas.png`, fullPage: true });
+  await page.getByRole("button", { name: "Editar" }).click();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${DIR}/4-finanzas-editar.png` });
   await page.goto(`${BASE}/riesgo/nuevo`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${DIR}/5-nuevo.png` });

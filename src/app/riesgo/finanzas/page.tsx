@@ -1,14 +1,32 @@
 import { sesion } from "@/lib/riesgo/acceso";
-import { dolares, pizarraRosario, prestamosPrendarios, variablesBcra } from "@/lib/riesgo/mercado";
+import {
+  chicago,
+  dolares,
+  futurosA3,
+  historiaDolares,
+  historiaInflacion,
+  ofertasComparables,
+  pizarraRosario,
+  plazoFijoBancos,
+  prestamosPrendarios,
+  serieBcra,
+  variablesBcra,
+} from "@/lib/riesgo/mercado";
 import { Finanzas, type LoteProduccion } from "@/components/riesgo/Finanzas";
 
 export default async function FinanzasPage() {
   const { supabase } = await sesion();
-  const [vars, dol, pizarra, prendarios, lotes, informes] = await Promise.all([
+  const [vars, dol, pizarra, prendarios, futuros, histDolar, inflacion, pfHist, pfBancos, cbot, lotes, informes] = await Promise.all([
     variablesBcra(),
     dolares(),
     pizarraRosario(),
     prestamosPrendarios(),
+    futurosA3(),
+    historiaDolares(),
+    historiaInflacion(),
+    serieBcra(1189, 1100),
+    plazoFijoBancos(),
+    chicago(),
     supabase.from("rl_lote").select("id, nombre, hectareas"),
     supabase
       .from("rl_informe")
@@ -28,5 +46,36 @@ export default async function FinanzasPage() {
     if (l) produccion.push({ nombre: l.nombre, ha: Number(l.hectareas), p50: Object.fromEntries(Object.entries(sim).map(([c, s]) => [c, s.p50_kg])) });
   }
 
-  return <Finanzas variables={vars} dolares={dol} pizarra={pizarra} prendarios={prendarios} lotes={produccion} />;
+  // Tasa de plazo fijo promedio de cada mes, para compararla con la inflación del mes.
+  const pfMes = new Map<string, { suma: number; n: number }>();
+  for (const p of pfHist) {
+    const m = p.fecha.slice(0, 7);
+    const a = pfMes.get(m) ?? { suma: 0, n: 0 };
+    a.suma += p.valor;
+    a.n++;
+    pfMes.set(m, a);
+  }
+  const inflacionVsTasa = inflacion
+    .map((x) => {
+      const pf = pfMes.get(x.fecha.slice(0, 7));
+      return { mes: x.fecha.slice(0, 7), inflacion: x.valor, plazoFijo: pf ? +(pf.suma / pf.n / 12).toFixed(2) : null };
+    })
+    .filter((x) => x.plazoFijo != null);
+
+  return (
+    <Finanzas
+      variables={vars}
+      dolares={dol}
+      pizarra={pizarra}
+      prendarios={ofertasComparables(prendarios).comparables}
+      subsidiadas={ofertasComparables(prendarios).subsidiadas.length}
+      futuros={futuros}
+      historiaDolar={histDolar}
+      inflacionVsTasa={inflacionVsTasa}
+      plazoFijoBancos={pfBancos}
+      chicago={cbot}
+      lotes={produccion}
+      actualizado={new Date().toLocaleString("es-AR", { timeZone: "America/Argentina/Cordoba", dateStyle: "short", timeStyle: "short" })}
+    />
+  );
 }
