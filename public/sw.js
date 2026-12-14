@@ -5,7 +5,8 @@
 // nunca se cachea: mostrar un rinde viejo como si fuera el actual sería peor
 // que no mostrar nada.
 
-const CACHE = "cba-v1";
+// Cambiar el nombre borra la caché vieja de todos los navegadores al activarse.
+const CACHE = "cba-v2";
 
 // Se instala al toque, sin esperar a que se cierren las pestañas viejas.
 self.addEventListener("install", (e) => {

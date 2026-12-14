@@ -63,6 +63,8 @@ type Final = {
 };
 type Corrida = Final & { nombre: string };
 
+const VERSION_VIEJA = "Si el error se repite, recargá la página con Ctrl + Shift + R: puede haber quedado una versión anterior en el navegador.";
+
 /** Tormentas de referencia de la llanura pampeana (orientativas). */
 const ESCENARIOS = [
   { nombre: "Tormenta fuerte", detalle: "80 mm en 6 h", lluvia: 80, duracionH: 6, horas: 48 },
@@ -160,8 +162,9 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
         rechazar(new Error("cancelada"));
       };
       w.onerror = (e) => {
+        e.preventDefault();
         cerrar();
-        rechazar(new Error(e.message || "el cálculo falló"));
+        rechazar(new Error(e.message ? `${e.message.replace(/^Uncaught /, "")}. ${VERSION_VIEJA}` : VERSION_VIEJA));
       };
       w.onmessage = (e: MessageEvent<Respuesta>) => {
         try {
@@ -172,7 +175,7 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
             return;
           }
           if (m.tipo === "cuadro") {
-            if (!malla) return;
+            if (!malla || !m.cuadro?.cm) return;
             const cuadro: CuadroVisible = { ...m.cuadro, url: imagen(m.cuadro.cm, malla.ancho, malla.alto, 0.01) };
             setCuadros((cs) => {
               const nuevos = [...cs, cuadro];
@@ -181,8 +184,11 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
             });
             return;
           }
+          if (m.tipo !== "fin") return;
           cerrar();
-          const { profMax, ancho: W, alto: H, factor: k, dentro } = m;
+          const { profMax, ancho: W, alto: H, factor: k } = m;
+          const dentro = m.dentro ?? malla?.dentro;
+          if (!profMax || !dentro || !W || !H) throw new Error(VERSION_VIEJA);
           const pico = base.pico ? muestrear(base.pico, datos.ancho, datos.alto, k, W, H) : null;
           const haCelda = (datos.celda_x_m * datos.celda_y_m * k * k) / 10000;
           let n5 = 0, n20 = 0, vol = 0, inter = 0, union = 0, total = 0;

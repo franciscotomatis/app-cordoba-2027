@@ -47,7 +47,16 @@ const COLOR_NIVEL: Record<Nivel, string> = {
 
 const num = (x: number | null | undefined, d = 0) =>
   x == null ? "—" : x.toLocaleString("es-AR", { maximumFractionDigits: d, minimumFractionDigits: d });
-const fecha = (iso: string) => new Date(iso + (iso.length === 10 ? "T12:00" : "")).toLocaleDateString("es-AR");
+const dd = (x: number) => String(x).padStart(2, "0");
+// Formato fijo en hora argentina (UTC−3): igual en el servidor y en el navegador, sin desajustes al hidratar.
+const fecha = (iso: string) => {
+  const [a, m, d] = iso.slice(0, 10).split("-");
+  return `${+d}/${+m}/${a}`;
+};
+const fechaHora = (iso: string) => {
+  const t = new Date(new Date(iso).getTime() - 3 * 3600e3);
+  return `${t.getUTCDate()}/${t.getUTCMonth() + 1}/${t.getUTCFullYear()}, ${dd(t.getUTCHours())}:${dd(t.getUTCMinutes())}`;
+};
 
 function Dato({ titulo, valor, nota }: { titulo: string; valor: string; nota?: string }) {
   return (
@@ -383,7 +392,7 @@ export function FichaLote({
               .filter(Boolean)
               .join(" · ")}
           </p>
-          {r && <p className="text-[11.5px] text-[var(--color-ink-faint)]">Informe del {new Date(r.generado).toLocaleString("es-AR")}</p>}
+          {r && <p className="text-[11.5px] text-[var(--color-ink-faint)]">Informe del {fechaHora(r.generado)}</p>}
         </div>
         <div className="flex gap-2 print:hidden">
           {r && (
