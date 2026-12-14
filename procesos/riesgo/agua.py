@@ -166,10 +166,10 @@ def capas(rasters, crs, grilla_mapa):
     anios = a_grados(rasters["anios"], g, crs, grilla_mapa, Resampling.nearest)
     vmax = max(float(np.nanpercentile(rec, 99)) if np.isfinite(rec).any() else 1, 5)
     return {
-        "recurrencia": {"png": png(np.where(rec > 0.5, rec, np.nan), "YlGnBu", 0, vmax,
+        "recurrencia": {"png": png(np.where(rec > 0.5, rec, np.nan), "oceano", 0, vmax,
                                    grilla_mapa.dentro),
                         "vmax": redondear(vmax, 0)},
-        "anios_con_agua": {"png": png(np.where(anios > 0, anios, np.nan), "Blues", 0,
+        "anios_con_agua": {"png": png(np.where(anios > 0, anios, np.nan), "oceano", 0,
                                       max(float(np.nanmax(anios)), 1), grilla_mapa.dentro),
                            "max": int(np.nanmax(anios)) if np.isfinite(anios).any() else 0},
     }

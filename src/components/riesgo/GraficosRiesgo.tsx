@@ -30,7 +30,7 @@ export const AYUDA = {
   cursor: { fill: "var(--color-surface-muted)", opacity: 0.5 },
 };
 const REJILLA = <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" vertical={false} />;
-const TENUE = "#a8a196";
+const TENUE = "#9fb3c2";
 const LEYENDA = { wrapperStyle: { fontSize: 11 }, iconSize: 9 };
 const n = (x: number | null | undefined, d = 0) =>
   x == null ? "—" : Number(x).toLocaleString("es-AR", { maximumFractionDigits: d });

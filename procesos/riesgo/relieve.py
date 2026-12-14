@@ -86,7 +86,7 @@ def analizar(lote, aviso=print):
     capas = {
         "limites": grilla.limites,
         "elevacion": {"png": png(rel, "terrain", -0.2, tope, None, 0.8), "rango_m": redondear(tope)},
-        "bajos": {"png": png(np.where(prof >= 0.05, prof, np.nan), "Blues", 0, vmax_bajos, None, 0.85),
+        "bajos": {"png": png(np.where(prof >= 0.05, prof, np.nan), "oceano", 0, vmax_bajos, None, 0.85),
                   "vmax_m": redondear(vmax_bajos)},
     }
     return res, capas, grilla, z

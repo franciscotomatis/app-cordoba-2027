@@ -1,4 +1,4 @@
-/** Marca de la app Riesgo de lote: tipografía, como la de Multirriesgo, en verde campo. */
+/** Marca de la app Riesgo de lote: tipografía, como la de Multirriesgo, en los azules de Ocean Tide. */
 export function MarcaRiesgo({ tamanio = "normal" }: { tamanio?: "normal" | "grande" }) {
   const grande = tamanio === "grande";
   return (
@@ -7,7 +7,7 @@ export function MarcaRiesgo({ tamanio = "normal" }: { tamanio?: "normal" | "gran
         className={`flex shrink-0 items-center justify-center rounded-md font-bold tracking-tight text-white ${
           grande ? "h-8 w-8 text-[14px]" : "h-7 w-7 text-[12.5px]"
         }`}
-        style={{ background: "#3f7a46" }}
+        style={{ background: "linear-gradient(135deg, #0b6fa4, #1aa99c)" }}
         aria-hidden
       >
         RL

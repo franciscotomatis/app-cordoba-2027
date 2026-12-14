@@ -55,11 +55,21 @@ type Final = {
   png: string;
   ha5: number;
   ha20: number;
+  pct5: number;
   volumen: number;
   coincidencia: number | null;
   celdaM: number;
-  parametros: { lluvia: number; cn: number };
+  parametros: { lluvia: number; cn: number; duracionH: number };
 };
+type Corrida = Final & { nombre: string };
+
+/** Tormentas de referencia de la llanura pampeana (orientativas). */
+const ESCENARIOS = [
+  { nombre: "Tormenta fuerte", detalle: "80 mm en 6 h", lluvia: 80, duracionH: 6, horas: 48 },
+  { nombre: "Temporal", detalle: "150 mm en 24 h", lluvia: 150, duracionH: 24, horas: 72 },
+  { nombre: "Extraordinario", detalle: "250 mm en 48 h", lluvia: 250, duracionH: 48, horas: 120 },
+  { nombre: "Otoño muy lluvioso", detalle: "300 mm en 10 días", lluvia: 300, duracionH: 240, horas: 288 },
+] as const;
 
 const campo =
   "w-full rounded-md border border-[var(--color-border)] bg-[var(--color-canvas)] px-2 py-1 text-[12.5px] mono outline-none focus:border-[var(--color-accent)]";
@@ -83,7 +93,10 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
   const [velocidad, setVelocidad] = useState(2);
   const [vista, setVista] = useState<"pelicula" | "maximo">("pelicula");
   const [final, setFinal] = useState<Final | null>(null);
-  const worker = useRef<Worker | null>(null);
+  const [calibracion, setCalibracion] = useState<{ cn: number; coincidencia: number; ha: number }[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [corridas, setCorridas] = useState<Corrida[]>([]);
+  const workers = useRef(new Set<Worker>());
   const siguiendo = useRef(true);
 
   const base = useMemo(() => {
@@ -93,7 +106,10 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
     return { cotas, dentro: bytes(datos.dentro), pico: datos.agua_pico ? bytes(datos.agua_pico) : null };
   }, [datos]);
 
-  useEffect(() => () => worker.current?.terminate(), []);
+  useEffect(() => {
+    const ws = workers.current;
+    return () => ws.forEach((w) => w.terminate());
+  }, []);
 
   // Reproducción: avanza un cuadro cada 120 ms / velocidad.
   useEffect(() => {
@@ -110,10 +126,13 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
     return () => clearInterval(t);
   }, [reproduciendo, velocidad, cuadros.length, avance]);
 
-  function correr(p: { lluvia: number; cn: number; duracionH: number; horasTotal: number; cuadros: boolean }): Promise<Final> {
-    worker.current?.terminate();
+  /** Lanza una simulación en su propio worker. Rechaza si el worker falla o se cancela. */
+  function correr(
+    p: { lluvia: number; cn: number; duracionH: number; horasTotal: number; cuadros: boolean; celdasMax?: number },
+    alAvance?: (f: number) => void,
+  ): Promise<Final> {
     const w = new Worker(new URL("../../lib/riesgo/simulador.worker.ts", import.meta.url));
-    worker.current = w;
+    workers.current.add(w);
     const pedido: Pedido = {
       cotas: base.cotas,
       dentro: base.dentro,
@@ -128,59 +147,85 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
       manning,
       bordesAbiertos: abiertos,
       cuadros: p.cuadros,
+      celdasMax: p.celdasMax,
     };
     let malla: Grilla | null = null;
-    return new Promise((resolver) => {
-      w.onmessage = (e: MessageEvent<Respuesta>) => {
-        const m = e.data;
-        if (m.tipo === "avance") return setAvance(m.fraccion);
-        if (m.tipo === "inicio") {
-          malla = { ancho: m.ancho, alto: m.alto, factor: m.factor, dentro: m.dentro };
-          return;
-        }
-        if (m.tipo === "cuadro") {
-          if (!malla) return;
-          const cuadro: CuadroVisible = { ...m.cuadro, url: imagen(m.cuadro.cm, malla.ancho, malla.alto, 0.01) };
-          setCuadros((cs) => {
-            const nuevos = [...cs, cuadro];
-            if (siguiendo.current) setActual(nuevos.length - 1);
-            return nuevos;
-          });
-          return;
-        }
+    return new Promise((resolver, rechazar) => {
+      const cerrar = () => {
         w.terminate();
-        const { profMax, ancho: W, alto: H, factor: k, dentro } = m;
-        const pico = base.pico ? muestrear(base.pico, datos.ancho, datos.alto, k, W, H) : null;
-        const haCelda = (datos.celda_x_m * datos.celda_y_m * k * k) / 10000;
-        let n5 = 0, n20 = 0, vol = 0, inter = 0, union = 0;
-        for (let c = 0; c < profMax.length; c++) {
-          if (!dentro[c]) continue;
-          const moj = profMax[c] >= 0.05;
-          if (moj) n5++;
-          if (profMax[c] >= 0.2) n20++;
-          vol += profMax[c];
-          if (pico) {
-            if (moj && pico[c]) inter++;
-            if (moj || pico[c]) union++;
+        workers.current.delete(w);
+      };
+      (w as Worker & { cancelar?: () => void }).cancelar = () => {
+        cerrar();
+        rechazar(new Error("cancelada"));
+      };
+      w.onerror = (e) => {
+        cerrar();
+        rechazar(new Error(e.message || "el cálculo falló"));
+      };
+      w.onmessage = (e: MessageEvent<Respuesta>) => {
+        try {
+          const m = e.data;
+          if (m.tipo === "avance") return alAvance?.(m.fraccion);
+          if (m.tipo === "inicio") {
+            malla = { ancho: m.ancho, alto: m.alto, factor: m.factor, dentro: m.dentro };
+            return;
           }
+          if (m.tipo === "cuadro") {
+            if (!malla) return;
+            const cuadro: CuadroVisible = { ...m.cuadro, url: imagen(m.cuadro.cm, malla.ancho, malla.alto, 0.01) };
+            setCuadros((cs) => {
+              const nuevos = [...cs, cuadro];
+              if (siguiendo.current) setActual(nuevos.length - 1);
+              return nuevos;
+            });
+            return;
+          }
+          cerrar();
+          const { profMax, ancho: W, alto: H, factor: k, dentro } = m;
+          const pico = base.pico ? muestrear(base.pico, datos.ancho, datos.alto, k, W, H) : null;
+          const haCelda = (datos.celda_x_m * datos.celda_y_m * k * k) / 10000;
+          let n5 = 0, n20 = 0, vol = 0, inter = 0, union = 0, total = 0;
+          for (let c = 0; c < profMax.length; c++) {
+            if (!dentro[c]) continue;
+            total++;
+            const moj = profMax[c] >= 0.05;
+            if (moj) n5++;
+            if (profMax[c] >= 0.2) n20++;
+            vol += profMax[c];
+            if (pico) {
+              if (moj && pico[c]) inter++;
+              if (moj || pico[c]) union++;
+            }
+          }
+          resolver({
+            png: p.cuadros ? imagen(profMax, W, H, 1) : "",
+            ha5: n5 * haCelda,
+            ha20: n20 * haCelda,
+            pct5: total ? (n5 / total) * 100 : 0,
+            volumen: vol * haCelda * 10000,
+            coincidencia: pico && union ? (inter / union) * 100 : null,
+            celdaM: datos.celda_y_m * k,
+            parametros: { lluvia: p.lluvia, cn: p.cn, duracionH: p.duracionH },
+          });
+        } catch (err) {
+          cerrar();
+          rechazar(err);
         }
-        resolver({
-          png: imagen(profMax, W, H, 1),
-          ha5: n5 * haCelda,
-          ha20: n20 * haCelda,
-          volumen: vol * haCelda * 10000,
-          coincidencia: pico && union ? (inter / union) * 100 : null,
-          celdaM: datos.celda_y_m * k,
-          parametros: { lluvia: p.lluvia, cn: p.cn },
-        });
       };
       w.postMessage(pedido);
     });
   }
 
-  async function simular(params?: { lluvia: number; cn: number; duracionH: number; horasTotal: number }) {
+  function cancelar() {
+    workers.current.forEach((w) => (w as Worker & { cancelar?: () => void }).cancelar?.());
+  }
+
+  async function simular(params?: { lluvia: number; cn: number; duracionH: number; horasTotal: number }, nombre?: string) {
     const p = params ?? { lluvia, cn, duracionH: duracion, horasTotal: horas };
+    cancelar();
     siguiendo.current = true;
+    setError(null);
     setCuadros([]);
     setActual(0);
     setFinal(null);
@@ -188,31 +233,62 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
     setEstado("Simulando");
     setAvance(0);
     setReproduciendo(true);
-    const r = await correr({ ...p, cuadros: true });
-    setFinal(r);
-    setAvance(null);
-    setEstado(null);
+    try {
+      const r = await correr({ ...p, cuadros: true }, setAvance);
+      setFinal(r);
+      setCorridas((cs) => [{ nombre: nombre ?? `${n(p.lluvia, 0)} mm en ${p.duracionH} h`, ...r }, ...cs].slice(0, 8));
+    } catch (e) {
+      if ((e as Error).message !== "cancelada") setError(`No se pudo completar la simulación: ${(e as Error).message}`);
+      setReproduciendo(false);
+    } finally {
+      setAvance(null);
+      setEstado(null);
+    }
   }
 
-  /** Busca el número de curva que mejor reproduce la mancha observada y muestra esa película. */
+  /**
+   * Busca el número de curva que mejor reproduce la mancha observada y muestra esa película.
+   * Las seis pruebas corren a la vez, cada una en su worker, sobre una grilla más gruesa.
+   */
   async function calibrar() {
     const ev = datos.evento_pico;
     if (!ev) return;
+    cancelar();
+    setError(null);
     // La lluvia del evento es la del mes previo: se reparte en 5 días y se miran 7.
     const ll = Math.max(ev.lluvia_mm, 1);
-    let mejor: Final | null = null;
-    for (const c of [30, 40, 50, 60, 70, 80]) {
-      setEstado(`Calibrando: número de curva ${c}`);
-      setAvance(0);
-      const r = await correr({ lluvia: ll, cn: c, duracionH: 120, horasTotal: 168, cuadros: false });
-      if (!mejor || (r.coincidencia ?? 0) > (mejor.coincidencia ?? 0)) mejor = r;
+    const curvas = [30, 40, 50, 60, 70, 80];
+    const avances = curvas.map(() => 0);
+    setEstado(`Calibrando ${curvas.length} números de curva a la vez`);
+    setAvance(0);
+    try {
+      const rs = await Promise.all(
+        curvas.map((c, i) =>
+          correr({ lluvia: ll, cn: c, duracionH: 120, horasTotal: 168, cuadros: false, celdasMax: 9000 }, (f) => {
+            avances[i] = f;
+            setAvance(avances.reduce((a, b) => a + b, 0) / curvas.length);
+          }),
+        ),
+      );
+      const mejor = rs.reduce((m, r) => ((r.coincidencia ?? 0) > (m.coincidencia ?? 0) ? r : m));
+      setCalibracion(rs.map((r) => ({ cn: r.parametros.cn, coincidencia: r.coincidencia ?? 0, ha: r.ha5 })));
+      setLluvia(Math.round(ll));
+      setDuracion(120);
+      setHoras(168);
+      setCn(mejor.parametros.cn);
+      await simular({ lluvia: ll, cn: mejor.parametros.cn, duracionH: 120, horasTotal: 168 }, `Evento ${ev.fecha} (CN ${mejor.parametros.cn})`);
+    } catch (e) {
+      if ((e as Error).message !== "cancelada") setError(`La calibración falló: ${(e as Error).message}`);
+      setAvance(null);
+      setEstado(null);
     }
-    if (!mejor) return;
-    setLluvia(Math.round(ll));
-    setDuracion(120);
-    setHoras(168);
-    setCn(mejor.parametros.cn);
-    await simular({ lluvia: ll, cn: mejor.parametros.cn, duracionH: 120, horasTotal: 168 });
+  }
+
+  function escenario(e: (typeof ESCENARIOS)[number]) {
+    setLluvia(e.lluvia);
+    setDuracion(e.duracionH);
+    setHoras(e.horas);
+    simular({ lluvia: e.lluvia, cn, duracionH: e.duracionH, horasTotal: e.horas }, e.nombre);
   }
 
   const cuadro = cuadros[Math.min(actual, cuadros.length - 1)];
@@ -231,6 +307,22 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
     <div className="space-y-3">
       <div className="grid gap-3 lg:grid-cols-[250px_1fr]">
         <div className="space-y-2.5 text-[12px]">
+          <div>
+            <p className="mb-1 text-[11px] uppercase tracking-wide text-[var(--color-ink-faint)]">Escenarios</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {ESCENARIOS.map((e) => (
+                <button
+                  key={e.nombre}
+                  onClick={() => escenario(e)}
+                  disabled={calculando}
+                  className="rounded-md border border-[var(--color-border)] px-2 py-1.5 text-left hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-soft)] disabled:opacity-50"
+                >
+                  <span className="block font-medium">{e.nombre}</span>
+                  <span className="mono text-[10.5px] text-[var(--color-ink-muted)]">{e.detalle}</span>
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
               Lluvia (mm)
@@ -279,17 +371,22 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
           </div>
           {calculando && (
             <div>
-              <p className="text-[var(--color-ink-muted)]">{estado}: {Math.round((avance ?? 0) * 100)} %</p>
+              <div className="flex items-center justify-between">
+                <p className="text-[var(--color-ink-muted)]">{estado}: {Math.floor((avance ?? 0) * 100)} %</p>
+                <button onClick={cancelar} className="text-[11.5px] text-[var(--color-danger)] hover:underline">Cancelar</button>
+              </div>
               <div className="mt-1 h-1 rounded bg-[var(--color-surface-muted)]">
-                <div className="h-1 rounded bg-[var(--color-accent)]" style={{ width: `${(avance ?? 0) * 100}%` }} />
+                <div className="h-1 rounded bg-[var(--color-accent)] transition-[width]" style={{ width: `${(avance ?? 0) * 100}%` }} />
               </div>
             </div>
           )}
+          {error && <p className="rounded-md border border-[var(--color-danger)] p-2 text-[var(--color-danger)]">{error}</p>}
           {final && (
             <div className="space-y-0.5 rounded-md border border-[var(--color-border)] p-2">
               <p className="text-[11px] uppercase tracking-wide text-[var(--color-ink-faint)]">Máximo alcanzado en el lote</p>
               <p><b className="mono">{n(final.ha5)} ha</b> con más de 5 cm</p>
               <p><b className="mono">{n(final.ha20)} ha</b> con más de 20 cm</p>
+              <p><b className="mono">{n(final.pct5, 0)} %</b> del lote</p>
               <p>Volumen: <span className="mono">{n(final.volumen, 0)} m³</span></p>
               {final.coincidencia !== null && datos.evento_pico && (
                 <p>Coincidencia con el {datos.evento_pico.fecha}: <span className="mono">{n(final.coincidencia, 0)} %</span></p>
@@ -302,7 +399,7 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
         </div>
 
         <div className="overflow-hidden rounded-md border border-[var(--color-border)]">
-          <div className="relative h-[440px]">
+          <div className="relative h-[520px]">
             <MapaBase limites={limitesDe(contorno)}>
               {url && <ImageOverlay url={url} bounds={datos.limites} className="pixelado" />}
               <GeoJSON data={contorno} style={{ color: "#ffd84d", weight: 2, fill: false }} />
@@ -400,6 +497,68 @@ export default function SimuladorAnegamiento({ datos, contorno }: { datos: Simul
               </div>
             </figure>
           ))}
+        </div>
+      )}
+
+      {(corridas.length > 0 || calibracion) && (
+        <div className="grid gap-3 md:grid-cols-[1.6fr_1fr]">
+          {corridas.length > 0 && (
+            <div className="overflow-auto rounded-md border border-[var(--color-border)]">
+              <p className="border-b border-[var(--color-border)] px-2.5 py-1.5 text-[12px] font-medium">Comparación de escenarios simulados</p>
+              <table className="w-full text-[12px]">
+                <thead className="text-left text-[10.5px] uppercase tracking-wide text-[var(--color-ink-faint)]">
+                  <tr>
+                    <th className="px-2.5 py-1 font-medium">Escenario</th>
+                    <th className="py-1 text-right font-medium">mm / h</th>
+                    <th className="py-1 text-right font-medium">CN</th>
+                    <th className="py-1 text-right font-medium">ha &gt;5 cm</th>
+                    <th className="py-1 text-right font-medium">ha &gt;20 cm</th>
+                    <th className="px-2.5 py-1 font-medium">% del lote</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {corridas.map((c, i) => (
+                    <tr key={i} className="border-t border-[var(--color-border)]">
+                      <td className="px-2.5 py-1">{c.nombre}</td>
+                      <td className="mono py-1 text-right">{n(c.parametros.lluvia, 0)} / {c.parametros.duracionH}</td>
+                      <td className="mono py-1 text-right">{c.parametros.cn}</td>
+                      <td className="mono py-1 text-right">{n(c.ha5)}</td>
+                      <td className="mono py-1 text-right">{n(c.ha20)}</td>
+                      <td className="px-2.5 py-1">
+                        <div className="flex items-center gap-1.5">
+                          <div className="h-1.5 w-20 rounded bg-[var(--color-surface-muted)]">
+                            <div className="h-1.5 rounded" style={{ width: `${Math.min(c.pct5, 100)}%`, background: SERIE[0] }} />
+                          </div>
+                          <span className="mono">{n(c.pct5, 0)} %</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {calibracion && (
+            <figure className="rounded-md border border-[var(--color-border)] p-2.5">
+              <figcaption className="mb-1 text-[12px] font-medium">Calibración: coincidencia con lo observado según el número de curva (%)</figcaption>
+              <div className="h-[150px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={calibracion} margin={{ left: -18, right: 6, top: 4 }}>
+                    <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="cn" tick={EJE} />
+                    <YAxis tick={EJE} unit="%" />
+                    <Tooltip
+                      contentStyle={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 6, fontSize: 12 }}
+                      labelFormatter={(c) => `Número de curva ${c}`}
+                      formatter={(v) => [`${n(Number(v), 0)} %`, "Coincidencia"]}
+                    />
+                    <Area dataKey="coincidencia" stroke={SERIE[1]} strokeWidth={2} fill={SERIE[1]} fillOpacity={0.15} isAnimationActive={false} />
+                    <ReferenceLine x={cn} stroke="var(--color-ink-muted)" strokeDasharray="4 3" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </figure>
+          )}
         </div>
       )}
 

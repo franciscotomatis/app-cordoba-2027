@@ -331,3 +331,30 @@ export async function chicago(): Promise<FilaChicago[]> {
   );
   return [...filas.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
+
+/* ---------- Precio a cosecha por cultivo ---------- */
+
+export type PrecioCosecha = { precio: number; posicion: string; fuente: string };
+
+const MESES_COSECHA: Record<string, string[]> = {
+  Soja: ["MAY", "JUN"],
+  Maíz: ["ABR", "JUL", "MAY"],
+  Trigo: ["DIC", "ENE"],
+  Girasol: ["FEB", "MAR"],
+};
+
+/** Precio de la próxima cosecha de cada grano según la curva de A3; si no hay, el disponible o la pizarra. */
+export async function preciosCosecha(): Promise<Record<string, PrecioCosecha>> {
+  const [f, piz] = await Promise.all([futurosA3(), pizarraRosario()]);
+  const out: Record<string, PrecioCosecha> = {};
+  for (const [grano, meses] of Object.entries(MESES_COSECHA)) {
+    const curva = f.granos[grano] ?? [];
+    const pos = curva.find((p) => p.meses > 0.3 && meses.includes(p.posicion.slice(0, 3)));
+    const disp = curva.find((p) => p.meses === 0);
+    const pizarra = piz.precios.find((p) => p.grano === grano)?.dolares;
+    if (pos) out[grano] = { precio: pos.precio, posicion: pos.posicion, fuente: `A3 ${pos.simbolo}` };
+    else if (disp) out[grano] = { precio: disp.precio, posicion: "Disponible", fuente: "A3 disponible" };
+    else if (pizarra) out[grano] = { precio: pizarra, posicion: "Disponible", fuente: `pizarra Rosario ${piz.fecha ?? ""}` };
+  }
+  return out;
+}

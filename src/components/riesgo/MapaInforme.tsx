@@ -37,7 +37,7 @@ function opciones(capas: Capas | null, grupo: string): Opcion[] {
       },
       {
         clave: "bajos", etiqueta: "Bajos sin salida", png: r?.bajos.png, limites: r?.limites,
-        leyenda: <LeyendaContinua titulo="Profundidad del agua estancada" colores={RAMPAS.azules.slice(2)} min="5 cm" max={r?.bajos.vmax_m ? `${f(r.bajos.vmax_m * 100)} cm o más` : "más"} />,
+        leyenda: <LeyendaContinua titulo="Profundidad del agua estancada" colores={RAMPAS.azules} min="5 cm" max={r?.bajos.vmax_m ? `${f(r.bajos.vmax_m * 100)} cm o más` : "más"} />,
         nota: "Depresiones donde el agua no tiene por dónde salir por gravedad, con la lámina que quedaría si se llenaran.",
       },
       {

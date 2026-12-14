@@ -25,6 +25,7 @@ export type Pedido = {
   manning: number;
   bordesAbiertos: boolean;
   cuadros: boolean; // false en la calibración: solo interesa el resultado final
+  celdasMax?: number; // la calibración usa una grilla más gruesa para ir más rápido
 };
 
 export type Cuadro = {
@@ -45,6 +46,7 @@ export type Respuesta =
 const G = 9.81;
 const CELDAS_MAX = 30000;
 const CUADROS = 120;
+const PASOS_MAX = 400000;
 
 function escorrentia(pMm: number, cn: number) {
   const s = 25400 / cn - 254;
@@ -80,7 +82,7 @@ function engrosar(z: Float32Array, dentro: Uint8Array, ancho: number, alto: numb
 }
 
 function simular(p: Pedido) {
-  const k = Math.max(1, Math.ceil(Math.sqrt((p.ancho * p.alto) / CELDAS_MAX)));
+  const k = Math.max(1, Math.ceil(Math.sqrt((p.ancho * p.alto) / (p.celdasMax ?? CELDAS_MAX))));
   const g = k > 1 ? engrosar(p.cotas, p.dentro, p.ancho, p.alto, k) : { z: p.cotas, dentro: p.dentro, ancho: p.ancho, alto: p.alto };
   const { z, dentro, ancho: W, alto: H } = g;
   postMessage({ tipo: "inicio", ancho: W, alto: H, factor: k, dentro: dentro.slice() } satisfies Respuesta);
@@ -104,13 +106,15 @@ function simular(p: Pedido) {
   const flujo = (q: number, za: number, ha: number, zb: number, hb: number, d: number, dt: number) => {
     const ea = za + ha;
     const eb = zb + hb;
-    const hf = Math.max(ea, eb) - Math.max(za, zb);
+    const hf = (ea > eb ? ea : eb) - (za > zb ? za : zb);
     if (hf <= 1e-4) return 0;
     const pend = (eb - ea) / d;
-    let nuevo = (q - G * hf * dt * pend) / (1 + (G * dt * n2 * Math.abs(q)) / Math.pow(hf, 7 / 3));
+    // hf^(7/3) = hf² · ∛hf (Math.pow es varias veces más lento)
+    let nuevo = (q - G * hf * dt * pend) / (1 + (G * dt * n2 * (q < 0 ? -q : q)) / (hf * hf * Math.cbrt(hf)));
     // No puede salir de una celda más agua de la que tiene en este paso.
     const tope = ((ea > eb ? ha : hb) * d) / (4 * dt);
-    if (Math.abs(nuevo) > tope) nuevo = Math.sign(nuevo) * tope;
+    if (nuevo > tope) nuevo = tope;
+    else if (nuevo < -tope) nuevo = -tope;
     return nuevo;
   };
 
@@ -138,22 +142,31 @@ function simular(p: Pedido) {
     postMessage({ tipo: "cuadro", cuadro } satisfies Respuesta, { transfer: [cm.buffer] });
   };
 
-  while (t < tFin) {
-    if (p.cuadros && t >= proximoCuadro) {
+  // Se corta a medio segundo del final: con pasos de tiempo ínfimos el redondeo dejaba el bucle
+  // girando para siempre cerca del 98 %.
+  let nCuadro = 0;
+  let pasos = 0;
+  let hm = 0;
+  while (tFin - t > 0.5 && pasos < PASOS_MAX) {
+    pasos++;
+    if (p.cuadros && t >= proximoCuadro - 0.5) {
       emitir();
-      proximoCuadro += cadaCuadro;
+      nCuadro++;
+      proximoCuadro = nCuadro * cadaCuadro;
     }
-    let hm = 0;
-    for (let c = 0; c < h.length; c++) if (h[c] > hm) hm = h[c];
     let dt = (0.7 * Math.min(dx, dy)) / Math.sqrt(G * Math.max(hm, 0.005));
     dt = Math.min(dt, 120, tFin - t, p.cuadros ? Math.max(proximoCuadro - t, 1) : Infinity);
+    if (!Number.isFinite(dt) || dt < 0.05) dt = Math.max(Math.min(1, tFin - t), 0.05);
 
     // Lluvia efectiva de este paso
     const pAcum = p.lluviaMm * Math.min((t + dt) / tLluvia, 1);
     const qAcum = escorrentia(pAcum, p.cn);
     const lamina = qAcum - qPrev;
     qPrev = qAcum;
-    if (lamina > 0) for (let c = 0; c < h.length; c++) h[c] += lamina;
+    if (lamina > 0) {
+      for (let c = 0; c < h.length; c++) h[c] += lamina;
+      hm += lamina;
+    }
 
     for (let i = 0; i < H; i++)
       for (let j = 1; j < W; j++) {
@@ -181,14 +194,16 @@ function simular(p: Pedido) {
       }
     }
 
+    hm = 0;
     for (let i = 0; i < H; i++)
       for (let j = 0; j < W; j++) {
         const c = i * W + j;
         const fx = i * (W + 1) + j;
         const fy = i * W + j;
         const v = h[c] + dt * ((qx[fx] - qx[fx + 1]) / dx + (qy[fy] - qy[fy + W]) / dy);
-        h[c] = v > 0 ? v : 0;
+        h[c] = v > 0 && v < 50 ? v : v >= 50 ? 50 : 0;
         if (h[c] > hMax[c]) hMax[c] = h[c];
+        if (h[c] > hm) hm = h[c];
       }
 
     t += dt;
@@ -197,6 +212,8 @@ function simular(p: Pedido) {
       postMessage({ tipo: "avance", fraccion: t / tFin } satisfies Respuesta);
     }
   }
+  t = tFin;
+  postMessage({ tipo: "avance", fraccion: 1 } satisfies Respuesta);
   if (p.cuadros) emitir();
   return { profMax: hMax, ancho: W, alto: H, factor: k, dentro };
 }

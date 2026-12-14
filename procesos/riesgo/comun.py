@@ -80,11 +80,25 @@ class GrillaGrados:
         return ee.Geometry.Rectangle([self.oeste, self.sur, self.este, self.norte], None, False)
 
 
+# Paleta Ocean Tide de la app (de espuma a fondo marino). La misma lista está en
+# src/lib/riesgo/escalas.ts para que las leyendas coincidan con las imágenes.
+OCEANO = ["#e6f7f8", "#b4e6e4", "#6fcdd0", "#2eaec0", "#1a85b0", "#0f5c96", "#0a3a6b", "#061f3d"]
+
+
+def mapa_de_color(mapa):
+    """Nombre de paleta de matplotlib, o "oceano" para la de la app."""
+    if mapa == "oceano":
+        from matplotlib.colors import LinearSegmentedColormap
+
+        return LinearSegmentedColormap.from_list("oceano", OCEANO)
+    return colormaps[mapa]
+
+
 def png(valores, mapa, vmin, vmax, mascara=None, alfa=0.85):
     """PNG en base64 (data URL) de una matriz, transparente donde no hay dato o fuera de la máscara."""
     v = np.asarray(valores, dtype=float)
     norm = np.clip((v - vmin) / max(vmax - vmin, 1e-9), 0, 1)
-    rgba = (colormaps[mapa](np.nan_to_num(norm)) * 255).astype(np.uint8)
+    rgba = (mapa_de_color(mapa)(np.nan_to_num(norm)) * 255).astype(np.uint8)
     visible = ~np.isnan(v)
     if mascara is not None:
         visible &= mascara

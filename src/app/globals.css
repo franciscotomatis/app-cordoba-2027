@@ -199,3 +199,62 @@ body {
 .pixelado {
   image-rendering: pixelated;
 }
+
+/*
+ * Tema Ocean Tide de la app Riesgo de lote (src/app/riesgo/layout.tsx). Solo cambia los
+ * tokens dentro de .tema-oceano: Multirriesgo conserva sus colores.
+ */
+.tema-oceano {
+  --color-canvas: #f2f7f9;
+  --color-surface: #ffffff;
+  --color-surface-muted: #e7f0f4;
+  --color-border: #d4e2ea;
+  --color-border-strong: #b7cddb;
+  --color-ink: #0d2236;
+  --color-ink-muted: #48627a;
+  --color-ink-faint: #7d95a8;
+  --color-accent: #0b6fa4;
+  --color-accent-hover: #085a86;
+  --color-accent-soft: #e0eff7;
+  --color-positive: #13897a;
+  --color-warning: #c98a1a;
+  --color-danger: #c8503f;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tema-oceano {
+    --color-canvas: #07131e;
+    --color-surface: #0c1c2b;
+    --color-surface-muted: #122637;
+    --color-border: #1c3449;
+    --color-border-strong: #29475f;
+    --color-ink: #e4f0f6;
+    --color-ink-muted: #9bb3c4;
+    --color-ink-faint: #6c8597;
+    --color-accent: #3fa7d6;
+    --color-accent-hover: #6cc0e5;
+    --color-accent-soft: #10293b;
+    --color-positive: #38bfa8;
+    --color-warning: #e3ae4c;
+    --color-danger: #e2765f;
+  }
+}
+
+:root[data-theme="dark"] .tema-oceano {
+  --color-canvas: #07131e;
+  --color-surface: #0c1c2b;
+  --color-surface-muted: #122637;
+  --color-border: #1c3449;
+  --color-border-strong: #29475f;
+  --color-ink: #e4f0f6;
+  --color-ink-muted: #9bb3c4;
+  --color-ink-faint: #6c8597;
+  --color-accent: #3fa7d6;
+  --color-accent-hover: #6cc0e5;
+  --color-accent-soft: #10293b;
+  --color-positive: #38bfa8;
+  --color-warning: #e3ae4c;
+  --color-danger: #e2765f;
+}

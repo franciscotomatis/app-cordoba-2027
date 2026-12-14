@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Capas, LoteRiesgo, Nivel, Resultado } from "@/lib/riesgo/tipos";
 import { MapaInforme, SimuladorAnegamiento } from "./cargarMapa";
+import { Credito, TarjetaPuntaje } from "./Credito";
+import type { PrecioCosecha } from "@/lib/riesgo/mercado";
 import {
   GraficoAgua,
   GraficoCultivos,
@@ -28,6 +30,7 @@ type Informe = {
 
 const PESTANIAS = [
   ["resumen", "Resumen"],
+  ["credito", "Crédito"],
   ["cultivos", "Cultivos"],
   ["agua", "Agua"],
   ["relieve", "Relieve y simulador"],
@@ -94,6 +97,7 @@ function Resumen({ r }: { r: Resultado }) {
   const sim = r.rinde?.simulado ?? {};
   return (
     <div className="space-y-4">
+      <TarjetaPuntaje r={r} />
       <div className="grid gap-2 sm:grid-cols-2">
         {r.semaforos.map((s) => (
           <div key={s.clave} className="flex gap-3 rounded-md border border-[var(--color-border)] p-3">
@@ -324,7 +328,15 @@ function SueloClima({ r, capas, activo, contorno }: { r: Resultado; capas: Capas
   );
 }
 
-export function FichaLote({ lote, informe }: { lote: LoteRiesgo; informe: Informe | null }) {
+export function FichaLote({
+  lote,
+  informe,
+  precios,
+}: {
+  lote: LoteRiesgo;
+  informe: Informe | null;
+  precios: Record<string, PrecioCosecha>;
+}) {
   const router = useRouter();
   const [pestania, setPestania] = useState<Pestania>("resumen");
   const [capas, setCapas] = useState<Capas | null>(null);
@@ -419,6 +431,7 @@ export function FichaLote({ lote, informe }: { lote: LoteRiesgo; informe: Inform
             <section key={clave} className={pestania === clave ? "" : "hidden print:block"}>
               <h2 className="mb-2 hidden text-[15px] font-semibold print:block">{etiqueta}</h2>
               {clave === "resumen" && <Resumen r={r} />}
+              {clave === "credito" && <Credito r={r} ha={Number(lote.hectareas)} precios={precios} />}
               {clave === "cultivos" && <Cultivos r={r} />}
               {clave === "agua" && <Agua r={r} capas={capas} activo={pestania === clave} contorno={lote.geojson} />}
               {clave === "relieve" && <Relieve r={r} capas={capas} activo={pestania === clave} contorno={lote.geojson} />}
