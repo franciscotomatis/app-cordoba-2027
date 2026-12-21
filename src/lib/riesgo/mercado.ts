@@ -358,3 +358,53 @@ export async function preciosCosecha(): Promise<Record<string, PrecioCosecha>> {
   }
   return out;
 }
+
+/* ---------- Insumos para la relación insumo / producto ---------- */
+
+async function html(url: string): Promise<string | null> {
+  try {
+    const r = await fetch(url, { next: { revalidate: 6 * HORA }, signal: AbortSignal.timeout(20000), headers: { "User-Agent": "Mozilla/5.0" } });
+    return r.ok ? await r.text() : null;
+  } catch {
+    return null;
+  }
+}
+
+export type PrecioMensual = { mes: string; valor: number }; // mes "aaaa-mm"
+
+/**
+ * Gasoil grado 2 en surtidores YPF de la Ciudad de Buenos Aires, $/litro, mes a mes.
+ * surtidores.com.ar publica una tabla por año con el precio de cada mes.
+ */
+export async function gasoilMensual(): Promise<PrecioMensual[]> {
+  const pagina = await html("https://surtidores.com.ar/precios/");
+  if (!pagina) return [];
+  const t = pagina.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const out: PrecioMensual[] = [];
+  const bloques = t.matchAll(/(20\d\d) Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre (.*?)(?=20\d\d Enero|$)/g);
+  for (const [, anio, cuerpo] of bloques) {
+    const fila = cuerpo.match(/Gasoil((?: \d+(?:[.,]\d+)?){1,12})/);
+    if (!fila) continue;
+    fila[1]
+      .trim()
+      .split(" ")
+      .forEach((v, i) => out.push({ mes: `${anio}-${String(i + 1).padStart(2, "0")}`, valor: Number(v.replace(",", ".")) }));
+  }
+  return out.filter((x) => x.valor > 0).sort((a, b) => a.mes.localeCompare(b.mes));
+}
+
+export type Glifosato = { mediana: number | null; productos: { nombre: string; precio: number }[] };
+
+/** Glifosato líquido (bidones en litros) en Camposimple: USD por litro, mediana de los productos publicados. */
+export async function glifosato(): Promise<Glifosato> {
+  const pagina = await html("https://www.camposimple.com.ar/default/herbicidas/glifosato.html");
+  if (!pagina) return { mediana: null, productos: [] };
+  const nombres = [...pagina.matchAll(/class="product-item-link"[^>]*>\s*([^<]+)/g)].map((m) => m[1].replace(/\s+/g, " ").trim());
+  const precios = [...pagina.matchAll(/data-price-amount="([\d.]+)"/g)].map((m) => Number(m[1]));
+  const productos = nombres
+    .map((nombre, i) => ({ nombre, precio: precios[i] }))
+    .filter((p) => p.precio > 0 && /\b(lts?|litros?)\b/i.test(p.nombre));
+  const v = productos.map((p) => p.precio).sort((a, b) => a - b);
+  const mediana = v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null;
+  return { mediana, productos };
+}

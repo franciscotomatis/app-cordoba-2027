@@ -8,7 +8,9 @@ import type {
   FilaChicago,
   FilaDolar,
   Futuros,
+  Glifosato,
   OfertaPrestamo,
+  PrecioMensual,
   Pizarra,
   Punto,
   TasaBanco,
@@ -26,6 +28,7 @@ import {
   n,
 } from "./GraficosFinanzas";
 import { SERIE } from "@/lib/riesgo/escalas";
+import { RelacionInsumoProducto } from "./RelacionInsumoProducto";
 
 export type LoteProduccion = { nombre: string; ha: number; p50: Record<string, number> };
 
@@ -159,6 +162,9 @@ export function Finanzas({
   chicago,
   lotes,
   actualizado,
+  gasoil,
+  glifosato,
+  hoy,
 }: {
   variables: Variable[];
   dolares: Dolar[];
@@ -172,6 +178,9 @@ export function Finanzas({
   chicago: FilaChicago[];
   lotes: LoteProduccion[];
   actualizado: string;
+  gasoil: PrecioMensual[];
+  glifosato: Glifosato;
+  hoy: string;
 }) {
   const v = (id: number) => variables.find((x) => x.id === id)?.valor ?? NaN;
   const dol = (casa: string) => dolares.find((d) => d.casa === casa)?.venta ?? NaN;
@@ -453,9 +462,32 @@ export function Finanzas({
             <Numero etiqueta="Tasa proveedor (% USD)" valor={tasaProveedor} onChange={setTasaProveedor} paso={0.5} />
           </div>
           <Ranking items={insumosAlts} unidad="USD" menorEsMejor />
-          <p className="text-[11.5px] text-[var(--color-ink-muted)]">Costo de cada alternativa en dólares a la fecha de cosecha.</p>
+          <p className="text-[11.5px] text-[var(--color-ink-muted)]">
+            Costo de cada alternativa en dólares a la fecha de cosecha. Hoy, USD {n(montoInsumos)} de insumos equivalen a{" "}
+            <b className="mono">{n(montoInsumos / s.disponible, 1)} t</b> de {grano.toLowerCase()} disponible
+            {glifosato.mediana != null && (
+              <>
+                {" "}y un litro de glifosato, a <b className="mono">{n(glifosato.mediana / (s.disponible / 1000), 1)} kg</b>
+              </>
+            )}
+            . Todas las relaciones, en la tabla de abajo.
+          </p>
         </Caja>
       </div>
+
+      <RelacionInsumoProducto
+        futuros={futuros}
+        pizarra={pizarra}
+        chicago={chicago}
+        dolarOficial={(() => {
+          const o = dolares.find((d) => d.casa === "oficial");
+          return o ? { venta: o.venta, fecha: o.fechaActualizacion } : null;
+        })()}
+        historiaDolar={historiaDolar}
+        gasoil={gasoil}
+        glifosato={glifosato}
+        hoy={hoy}
+      />
 
       <h2 className="pt-2 text-[14px] font-semibold">Puntos de inflexión</h2>
       <div className="grid gap-4 lg:grid-cols-2">

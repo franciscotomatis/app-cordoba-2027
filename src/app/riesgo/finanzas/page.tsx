@@ -3,6 +3,8 @@ import {
   chicago,
   dolares,
   futurosA3,
+  gasoilMensual,
+  glifosato,
   historiaDolares,
   historiaInflacion,
   ofertasComparables,
@@ -16,7 +18,7 @@ import { Finanzas, type LoteProduccion } from "@/components/riesgo/Finanzas";
 
 export default async function FinanzasPage() {
   const { supabase } = await sesion();
-  const [vars, dol, pizarra, prendarios, futuros, histDolar, inflacion, pfHist, pfBancos, cbot, lotes, informes] = await Promise.all([
+  const [vars, dol, pizarra, prendarios, futuros, histDolar, inflacion, pfHist, pfBancos, cbot, lotes, informes, gasoil, glifo] = await Promise.all([
     variablesBcra(),
     dolares(),
     pizarraRosario(),
@@ -33,6 +35,8 @@ export default async function FinanzasPage() {
       .select("lote_id, pedido, simulado:resultado->rinde->simulado")
       .eq("estado", "listo")
       .order("pedido", { ascending: false }),
+    gasoilMensual(),
+    glifosato(),
   ]);
 
   // Rinde esperable (P50) de cada lote según su último informe, para estimar toneladas.
@@ -75,6 +79,9 @@ export default async function FinanzasPage() {
       plazoFijoBancos={pfBancos}
       chicago={cbot}
       lotes={produccion}
+      gasoil={gasoil}
+      glifosato={glifo}
+      hoy={new Date().toLocaleDateString("sv-SE", { timeZone: "America/Argentina/Cordoba" })}
       actualizado={new Date().toLocaleString("es-AR", { timeZone: "America/Argentina/Cordoba", dateStyle: "short", timeStyle: "short" })}
     />
   );
