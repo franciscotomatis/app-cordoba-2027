@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Capas, LoteRiesgo, Nivel, Resultado } from "@/lib/riesgo/tipos";
 import { MapaInforme, SimuladorAnegamiento } from "./cargarMapa";
 import { Credito, TarjetaPuntaje } from "./Credito";
+import { ClimaCampania } from "./ClimaCampania";
 import type { PrecioCosecha } from "@/lib/riesgo/mercado";
 import {
   GraficoAgua,
@@ -31,6 +32,7 @@ type Informe = {
 const PESTANIAS = [
   ["resumen", "Resumen"],
   ["credito", "Crédito"],
+  ["campania", "Campaña en curso"],
   ["cultivos", "Cultivos"],
   ["agua", "Agua"],
   ["relieve", "Relieve y simulador"],
@@ -441,6 +443,7 @@ export function FichaLote({
               <h2 className="mb-2 hidden text-[15px] font-semibold print:block">{etiqueta}</h2>
               {clave === "resumen" && <Resumen r={r} />}
               {clave === "credito" && <Credito r={r} ha={Number(lote.hectareas)} precios={precios} />}
+              {clave === "campania" && <ClimaCampania loteId={lote.id} activo={pestania === clave} />}
               {clave === "cultivos" && <Cultivos r={r} />}
               {clave === "agua" && <Agua r={r} capas={capas} activo={pestania === clave} contorno={lote.geojson} />}
               {clave === "relieve" && <Relieve r={r} capas={capas} activo={pestania === clave} contorno={lote.geojson} />}
