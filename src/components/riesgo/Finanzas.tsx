@@ -208,6 +208,7 @@ export function Finanzas({
 
   // Datos del mercado y correcciones manuales
   const [editando, setEditando] = useState(false);
+  const [pestaniaFin, setPestaniaFin] = useState<"venta" | "insumos" | "relacion" | "mercado" | "tasas">("venta");
   const [manual, setManual] = useState<Partial<Supuestos>>({});
   const curvaDolar = useMemo(() => [{ meses: 0, precio: mayorista }, ...futuros.dolar], [futuros, mayorista]);
   const devImplicita = (m: number) =>
@@ -314,59 +315,33 @@ export function Finanzas({
   const capital = prendarios.filter((o) => o.destino?.toLowerCase().includes("capital de trabajo"));
   const [verTodos, setVerTodos] = useState(false);
   const ofertas = (verTodos ? prendarios : capital).slice(0, verTodos ? 60 : 25);
-  const mejorVenta = [...ventaAlts].sort((a, b) => b.valor - a.valor)[0];
-  const mejorInsumo = [...insumosAlts].sort((a, b) => a.valor - b.valor)[0];
   const brecha = ((dol("contadoconliqui") / dol("oficial")) - 1) * 100;
   const tasaReal = (((1 + mensual(s.tnaPf)) / (1 + s.infMes / 100)) ** 12 - 1) * 100;
   const dlr6 = devImplicita(6);
 
-  return (
-    <div className="mx-auto max-w-7xl space-y-4 p-4">
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-[18px] font-semibold">Finanzas del productor</h1>
-          <p className="text-[12.5px] text-[var(--color-ink-muted)]">
-            Venta de granos y financiación de insumos con precios, futuros y tasas reales del día.
+  const ordenVenta = [...ventaAlts].sort((a, b) => b.valor - a.valor);
+  const ordenInsumos = [...insumosAlts].sort((a, b) => a.valor - b.valor);
+  const dolarOficial = (() => {
+    const o = dolares.find((d) => d.casa === "oficial");
+    return o ? { venta: o.venta, fecha: o.fechaActualizacion } : null;
+  })();
+
+  const supuestos = (
+    <details className="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]" open={editando || undefined}>
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[12px] text-[var(--color-ink-muted)]">
+        <span className="font-medium text-[var(--color-ink)]">{hayEdiciones ? "Supuestos editados" : "Supuestos: datos del mercado"}</span>
+        <span>Dólar <b className="mono text-[var(--color-ink)]">$ {n(s.tc, 0)}</b></span>
+        <span>Devaluación esperada <b className="mono text-[var(--color-ink)]">{n(s.devMes, 2)} %/mes</b></span>
+        <span>Plazo fijo <b className="mono text-[var(--color-ink)]">{n(s.tnaPf, 1)} %</b></span>
+        <span>{grano} <b className="mono text-[var(--color-ink)]">USD {n(s.disponible, 1)}</b></span>
+        <span className="ml-auto text-[var(--color-accent)] group-open:hidden">Ver y editar</span>
+        <span className="ml-auto hidden text-[var(--color-accent)] group-open:inline">Ocultar</span>
+      </summary>
+      <div className="space-y-3 border-t border-[var(--color-border)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11.5px] text-[var(--color-ink-muted)]">
+            Salen de A3, el BCRA y el INDEC y se actualizan solos. Tocá Editar para probar otro escenario.
           </p>
-        </div>
-        <p className="text-[11px] text-[var(--color-ink-faint)]">
-          Datos del mercado al {actualizado}
-          {futuros.fecha && ` · último cierre A3 ${futuros.fecha.split("-").reverse().join("/")}`} · se actualizan cada hora
-        </p>
-      </header>
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <KpiCard label="Dólar mayorista" value={n(mayorista, 1)} unit="$" hint="A3500, BCRA" />
-        <KpiCard label="Contado con liqui" value={n(dol("contadoconliqui"), 1)} unit="$" hint={`brecha ${n(brecha, 1)} % · MEP $ ${n(dol("bolsa"))}`} />
-        <KpiCard label="Devaluación implícita" value={n(dlr6, 2)} unit="% mes" hint="futuros de dólar A3, a 6 meses" />
-        <KpiCard label="Inflación" value={n(v(27), 1)} unit="% mes" hint={`interanual ${n(v(28), 1)} %`} />
-        <KpiCard label="Plazo fijo" value={n(v(1189), 1)} unit="% TNA" hint={`tasa real ${n(tasaReal, 1)} % anual`} />
-        <KpiCard label={`${grano} disponible`} value={n(disponibleMercado, 1)} unit="USD/t" hint={pos ? `${pos.posicion}: USD ${n(pos.precio, 1)}` : "pizarra Rosario"} />
-      </div>
-
-      <div className="rounded-lg border border-[var(--color-positive)] bg-[var(--color-surface)] p-4 text-[13px]">
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-positive)]">Conclusión con estos supuestos</p>
-        <p>
-          Para {n(toneladas)} t de {grano.toLowerCase()} conviene <b>{mejorVenta.nombre.toLowerCase()}</b>: USD {n(mejorVenta.valor)} en{" "}
-          {n(meses, 1)} meses.{" "}
-          {Number.isFinite(inflexionVenta) && inflexionVenta > -50 &&
-            `El plazo fijo en pesos pasa a ser lo mejor si el dólar sube menos de ${n(inflexionVenta, 2)} % por mes (el mercado descuenta ${n(s.devMes, 2)} %).`}
-        </p>
-        <p className="mt-1">
-          Para USD {n(montoInsumos)} de insumos conviene <b>{mejorInsumo.nombre.toLowerCase()}</b>: USD {n(mejorInsumo.valor)} a cosecha
-          ({n(mejorInsumo.valor / s.futuroCosecha, 1)} t de {grano.toLowerCase()}).{" "}
-          {Number.isFinite(inflexionIns) && inflexionIns > -50 &&
-            `El crédito en pesos es lo más barato si el dólar sube más de ${n(inflexionIns, 2)} % por mes.`}
-        </p>
-        <p className="mt-2 text-[11px] text-[var(--color-ink-faint)]">
-          Simulación de escenarios con datos públicos, no una recomendación de inversión. No incluye impuestos, comisiones,
-          retenciones ni el riesgo de no cosechar lo previsto.
-        </p>
-      </div>
-
-      <Caja
-        titulo={editando ? "Supuestos · editando" : "Supuestos · datos del mercado"}
-        accion={
           <div className="flex gap-2">
             {hayEdiciones && (
               <button
@@ -383,232 +358,337 @@ export function Finanzas({
               <Pencil className="h-3.5 w-3.5" /> {editando ? "Listo" : "Editar"}
             </button>
           </div>
-        }
-      >
+        </div>
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <Numero etiqueta="Dólar hoy ($)" valor={s.tc} onChange={fijar("tc")} bloqueado={!editando} editado={editado("tc")} nota="mayorista BCRA" />
-          <Numero etiqueta="Devaluación (% mensual)" valor={s.devMes} onChange={fijar("devMes")} paso={0.05} bloqueado={!editando} editado={manual.devMes != null} nota={manual.devMes != null ? "la misma para todo plazo" : "futuros de dólar, al plazo de cada operación"} />
+          <Numero etiqueta="Devaluación (% mensual)" valor={s.devMes} onChange={fijar("devMes")} paso={0.05} bloqueado={!editando} editado={manual.devMes != null} nota={manual.devMes != null ? "la misma para todo plazo" : "la que espera el mercado (futuros de dólar)"} />
           <Numero etiqueta="Inflación (% mensual)" valor={s.infMes} onChange={fijar("infMes")} paso={0.1} bloqueado={!editando} editado={editado("infMes")} nota="último dato INDEC" />
           <Numero etiqueta="Plazo fijo pesos (TNA %)" valor={s.tnaPf} onChange={fijar("tnaPf")} paso={0.5} bloqueado={!editando} editado={editado("tnaPf")} nota="promedio BCRA" />
           <Numero etiqueta="Plazo fijo dólares (TNA %)" valor={s.tnaPfUsd} onChange={fijar("tnaPfUsd")} paso={0.1} bloqueado={!editando} editado={editado("tnaPfUsd")} nota="promedio BCRA" />
           <Numero etiqueta="Crédito en pesos (TNA %)" valor={s.tnaPesos} onChange={fijar("tnaPesos")} paso={0.5} bloqueado={!editando} editado={editado("tnaPesos")} nota="doc. a sola firma, BCRA" />
           <Numero etiqueta="Crédito en dólares (TNA %)" valor={s.tnaUsd} onChange={fijar("tnaUsd")} paso={0.25} bloqueado={!editando} editado={editado("tnaUsd")} nota="doc. en dólares, BCRA" />
-          <Numero etiqueta={`${grano} disponible (USD/t)`} valor={s.disponible} onChange={fijar("disponible")} bloqueado={!editando} editado={editado("disponible")} nota={curva.some((p) => p.meses === 0) ? "A3, disponible Rosario" : `pizarra ${pizarra.fecha ?? ""}`} />
+          <Numero etiqueta={`${grano} hoy (USD/t)`} valor={s.disponible} onChange={fijar("disponible")} bloqueado={!editando} editado={editado("disponible")} nota={curva.some((p) => p.meses === 0) ? "A3, disponible Rosario" : `pizarra ${pizarra.fecha ?? ""}`} />
           <Numero etiqueta="Futuro elegido (USD/t)" valor={s.futuro} onChange={fijar("futuro")} bloqueado={!editando} editado={editado("futuro")} nota={pos ? `A3 ${pos.simbolo}` : "sin curva: cargalo a mano"} />
           <Numero etiqueta="Precio a cosecha (USD/t)" valor={s.futuroCosecha} onChange={fijar("futuroCosecha")} bloqueado={!editando} editado={editado("futuroCosecha")} nota={`curva A3 a ${m} meses`} />
           <Numero etiqueta="Precio de canje (USD/t)" valor={s.precioCanje} onChange={fijar("precioCanje")} bloqueado={!editando} editado={editado("precioCanje")} nota="lo que ofrece el proveedor" />
         </div>
-      </Caja>
+      </div>
+    </details>
+  );
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Caja titulo="Venta de granos">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <label className="block text-[12px]">
-              Grano
-              <select value={grano} onChange={(e) => elegirGrano(e.target.value)} className={campo}>
-                {(granosDisponibles.length ? granosDisponibles : ["Soja"]).map((g) => (
-                  <option key={g}>{g}</option>
-                ))}
-              </select>
-            </label>
-            {posiciones.length > 0 ? (
-              <label className="block text-[12px]">
-                Posición a futuro
-                <select value={pos?.posicion ?? ""} onChange={(e) => { setPosicion(e.target.value); setManual((m) => sinClaves(m, ["futuro"])); }} className={campo}>
-                  {posiciones.map((p) => (
-                    <option key={p.posicion} value={p.posicion}>
-                      {p.posicion} · USD {n(p.precio, 1)}
-                    </option>
+  const respuesta = (titulo: string, mejor: Alternativa, segunda: Alternativa | undefined, valor: string, cambio: string | null) => (
+    <div className="rounded-lg border-2 border-[var(--color-positive)] bg-[var(--color-surface)] p-4">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-positive)]">{titulo}</p>
+      <p className="mt-1 text-[20px] font-semibold leading-snug">{mejor.nombre}</p>
+      <p className="mono mt-1 text-[15px]">{valor}</p>
+      {segunda && (
+        <p className="mt-1 text-[12.5px] text-[var(--color-ink-muted)]">
+          USD {n(Math.abs(mejor.valor - segunda.valor))} mejor que la siguiente opción ({segunda.nombre.toLowerCase()}).
+        </p>
+      )}
+      {cambio && <p className="mt-2 text-[12.5px]">{cambio}</p>}
+    </div>
+  );
+
+  const masDetalle = (titulo: string, contenido: React.ReactNode) => (
+    <details className="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+      <summary className="cursor-pointer list-none px-4 py-2.5 text-[12.5px] font-medium text-[var(--color-accent)]">
+        <span className="group-open:hidden">▸ {titulo}</span>
+        <span className="hidden group-open:inline">▾ {titulo}</span>
+      </summary>
+      <div className="space-y-4 border-t border-[var(--color-border)] p-4">{contenido}</div>
+    </details>
+  );
+
+  const PESTANIAS_FIN = [
+    ["venta", "¿Vender o guardar?"],
+    ["insumos", "¿Cómo pagar los insumos?"],
+    ["relacion", "Insumos medidos en grano"],
+    ["mercado", "Mercado"],
+    ["tasas", "Tasas y créditos"],
+  ] as const;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-4 p-4">
+      <header className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="text-[18px] font-semibold">Finanzas del productor</h1>
+          <p className="text-[12.5px] text-[var(--color-ink-muted)]">Qué conviene hacer con el grano y con los insumos, con los precios y tasas de hoy.</p>
+        </div>
+        <p className="text-[11px] text-[var(--color-ink-faint)]">
+          Datos al {actualizado}
+          {futuros.fecha && ` · cierre A3 ${futuros.fecha.split("-").reverse().join("/")}`}
+        </p>
+      </header>
+
+      <nav className="flex flex-wrap gap-1 border-b border-[var(--color-border)]">
+        {PESTANIAS_FIN.map(([clave, etiqueta]) => (
+          <button
+            key={clave}
+            onClick={() => setPestaniaFin(clave)}
+            className={`-mb-px border-b-2 px-3 py-2 text-[13px] ${
+              pestaniaFin === clave
+                ? "border-[var(--color-accent)] font-medium text-[var(--color-accent)]"
+                : "border-transparent text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
+            }`}
+          >
+            {etiqueta}
+          </button>
+        ))}
+      </nav>
+
+      {pestaniaFin === "venta" && (
+        <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+            <Caja titulo="Tu grano">
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-[12px]">
+                  Grano
+                  <select value={grano} onChange={(e) => elegirGrano(e.target.value)} className={campo}>
+                    {(granosDisponibles.length ? granosDisponibles : ["Soja"]).map((g) => (
+                      <option key={g}>{g}</option>
+                    ))}
+                  </select>
+                </label>
+                <Numero etiqueta="Toneladas" valor={toneladas} onChange={setToneladas} />
+                {posiciones.length > 0 ? (
+                  <label className="col-span-2 block text-[12px]">
+                    ¿Hasta cuándo podrías guardarlo?
+                    <select value={pos?.posicion ?? ""} onChange={(e) => { setPosicion(e.target.value); setManual((mm) => sinClaves(mm, ["futuro"])); }} className={campo}>
+                      {posiciones.map((p) => (
+                        <option key={p.posicion} value={p.posicion}>
+                          {p.posicion} · futuro USD {n(p.precio, 1)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <Numero etiqueta="Meses hasta la venta" valor={mesesManual} onChange={(x) => setMesesManual(Math.max(0.5, x))} />
+                )}
+                <Numero etiqueta="Almacenaje (USD/t por mes)" valor={almacenaje} onChange={setAlmacenaje} paso={0.5} />
+                {lotes.length > 0 && (
+                  <label className="col-span-2 block text-[12px]">
+                    Calcular las toneladas con un lote
+                    <select
+                      className={campo}
+                      defaultValue=""
+                      onChange={(e) => {
+                        const [i, c] = e.target.value.split("|");
+                        const l = lotes[+i];
+                        if (l && c) setToneladas(Math.round((l.p50[c] * l.ha) / 1000));
+                      }}
+                    >
+                      <option value="">—</option>
+                      {lotes.flatMap((l, i) =>
+                        Object.entries(l.p50).map(([c, kg]) => (
+                          <option key={`${i}|${c}`} value={`${i}|${c}`}>
+                            {l.nombre}: {c}, {n((kg * l.ha) / 1000)} t
+                          </option>
+                        )),
+                      )}
+                    </select>
+                  </label>
+                )}
+              </div>
+            </Caja>
+            <div className="space-y-3">
+              {respuesta(
+                `Para ${n(toneladas)} t de ${grano.toLowerCase()}, conviene`,
+                ordenVenta[0],
+                ordenVenta[1],
+                `USD ${n(ordenVenta[0].valor)} en ${n(meses, 1)} meses`,
+                Number.isFinite(inflexionVenta) && inflexionVenta > 0
+                  ? `Esto cambia si el dólar sube menos de ${n(inflexionVenta, 2)} % por mes: ahí conviene vender hoy y hacer plazo fijo en pesos. El mercado espera ${n(s.devMes, 2)} %.`
+                  : null,
+              )}
+              <Ranking items={ventaAlts} unidad="USD" />
+            </div>
+          </div>
+          {supuestos}
+          {masDetalle(
+            "Ver gráficos: por qué conviene y la curva de futuros",
+            <>
+              <Sensibilidad
+                titulo={`Resultado de cada opción según cuánto suba el dólar (USD)`}
+                subtitulo="donde las líneas se cruzan cambia la mejor decisión; la línea punteada es lo que espera el mercado"
+                datos={sensVenta}
+                series={Object.keys(venta)}
+                actual={s.devMes}
+                cruces={Number.isFinite(inflexionVenta) && inflexionVenta > 0 && inflexionVenta < tope ? [{ x: +inflexionVenta.toFixed(2), etiqueta: `cambia en ${n(inflexionVenta, 2)} %` }] : []}
+              />
+              <div className="grid gap-4 lg:grid-cols-2">
+                {curva.length > 1 && <CurvaFuturos grano={grano} curva={curva} equilibrio={empate} elegida={pos?.posicion ?? null} />}
+                {simbolo && <HistoriaContrato simbolo={simbolo} puntos={historia?.simbolo === simbolo ? historia.puntos : null} />}
+              </div>
+            </>,
+          )}
+        </div>
+      )}
+
+      {pestaniaFin === "insumos" && (
+        <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+            <Caja titulo="Tu compra">
+              <div className="grid grid-cols-2 gap-3">
+                <Numero etiqueta="Monto (USD)" valor={montoInsumos} onChange={setMontoInsumos} paso={1000} />
+                <Numero etiqueta="Meses a cosecha" valor={mesesCosecha} onChange={(x) => setMesesCosecha(Math.max(1, x))} />
+                <Numero etiqueta="Descuento por contado (%)" valor={descuento} onChange={setDescuento} paso={0.5} />
+                <Numero etiqueta="Tasa del proveedor (% USD)" valor={tasaProveedor} onChange={setTasaProveedor} paso={0.5} />
+              </div>
+              <p className="text-[11.5px] text-[var(--color-ink-muted)]">
+                Hoy, USD {n(montoInsumos)} equivalen a <b className="mono">{n(montoInsumos / s.disponible, 1)} t</b> de {grano.toLowerCase()}.
+              </p>
+            </Caja>
+            <div className="space-y-3">
+              {respuesta(
+                `Para pagar USD ${n(montoInsumos)} de insumos, conviene`,
+                ordenInsumos[0],
+                ordenInsumos[1],
+                `USD ${n(ordenInsumos[0].valor)} a cosecha (${n(ordenInsumos[0].valor / s.futuroCosecha, 1)} t de ${grano.toLowerCase()})`,
+                Number.isFinite(inflexionIns) && inflexionIns > 0
+                  ? `El crédito en pesos pasa a ser lo más barato si el dólar sube más de ${n(inflexionIns, 2)} % por mes. El mercado espera ${n(devInsumos, 2)} %.`
+                  : null,
+              )}
+              <Ranking items={insumosAlts} unidad="USD" menorEsMejor />
+            </div>
+          </div>
+          {supuestos}
+          {masDetalle(
+            "Ver gráfico: costo de cada opción según cuánto suba el dólar",
+            <Sensibilidad
+              titulo={`Costo a cosecha de cada opción según cuánto suba el dólar (USD)`}
+              subtitulo="la línea más baja es la más barata; el crédito en pesos baja cuanto más sube el dólar"
+              datos={sensIns}
+              series={Object.keys(ins)}
+              actual={devInsumos}
+              cruces={Number.isFinite(inflexionIns) && inflexionIns > 0 && inflexionIns < tope ? [{ x: +inflexionIns.toFixed(2), etiqueta: `cambia en ${n(inflexionIns, 2)} %` }] : []}
+            />,
+          )}
+        </div>
+      )}
+
+      {pestaniaFin === "relacion" && (
+        <RelacionInsumoProducto
+          futuros={futuros}
+          pizarra={pizarra}
+          chicago={chicago}
+          dolarOficial={dolarOficial}
+          historiaDolar={historiaDolar}
+          gasoil={gasoil}
+          glifosato={glifosato}
+          hoy={hoy}
+        />
+      )}
+
+      {pestaniaFin === "mercado" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            <KpiCard label="Dólar mayorista" value={n(mayorista, 1)} unit="$" hint="A3500, BCRA" />
+            <KpiCard label="Contado con liqui" value={n(dol("contadoconliqui"), 1)} unit="$" hint={`brecha ${n(brecha, 1)} %`} />
+            <KpiCard label="Devaluación esperada" value={n(dlr6, 2)} unit="% mes" hint="futuros A3, a 6 meses" />
+            <KpiCard label="Inflación" value={n(v(27), 1)} unit="% mes" hint={`interanual ${n(v(28), 1)} %`} />
+            <KpiCard label="Plazo fijo" value={n(v(1189), 1)} unit="% TNA" hint={`tasa real ${n(tasaReal, 1)} %`} />
+            <KpiCard label="Soja disponible" value={n(futuros.granos.Soja?.find((p) => p.meses === 0)?.precio ?? pizarra.precios.find((p) => p.grano === "Soja")?.dolares, 1)} unit="USD/t" hint="Rosario" />
+          </div>
+          <h2 className="pt-1 text-[14px] font-semibold">Granos</h2>
+          <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+            {chicago.length > 0 && <Chicago filas={chicago} />}
+            <Caja titulo="Pizarra Rosario">
+              <table className="w-full text-[12px]">
+                <tbody>
+                  {pizarra.precios.map((p) => (
+                    <tr key={p.grano} className="border-t border-[var(--color-border)] first:border-0">
+                      <td className="py-1">{p.grano}</td>
+                      <td className="mono py-1 text-right">{p.dolares ? `USD ${n(p.dolares, 1)}` : "S/C"}</td>
+                      <td className="mono py-1 text-right text-[var(--color-ink-muted)]">{p.pesos ? `$ ${n(p.pesos)}` : ""}</td>
+                    </tr>
                   ))}
-                </select>
-              </label>
-            ) : (
-              <Numero etiqueta="Meses hasta la venta" valor={mesesManual} onChange={(x) => setMesesManual(Math.max(0.5, x))} />
+                </tbody>
+              </table>
+              <p className="text-[11px] text-[var(--color-ink-faint)]">Cámara Arbitral de Rosario, {pizarra.fecha ?? "sin dato"}.</p>
+            </Caja>
+          </div>
+          <h2 className="pt-1 text-[14px] font-semibold">Dólar</h2>
+          {futuros.dolar.length > 0 && <CurvaDolar spot={mayorista} curva={futuros.dolar} />}
+          {historiaDolar.length > 0 && <Dolares filas={historiaDolar} />}
+          <h2 className="pt-1 text-[14px] font-semibold">Inflación y plazo fijo</h2>
+          {inflacionVsTasa.length > 0 && <InflacionVsTasa filas={inflacionVsTasa} />}
+        </div>
+      )}
+
+      {pestaniaFin === "tasas" && (
+        <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-2">
+            {plazoFijoBancos.length > 0 && (
+              <BarrasBancos titulo="Plazo fijo a 30 días por banco (TNA %)" subtitulo="tasa para clientes informada al BCRA" filas={plazoFijoBancos.slice(0, 16)} />
             )}
-            <Numero etiqueta="Toneladas" valor={toneladas} onChange={setToneladas} />
-            <Numero etiqueta="Almacenaje (USD/t mes)" valor={almacenaje} onChange={setAlmacenaje} paso={0.5} />
-            {lotes.length > 0 && (
-              <label className="col-span-2 block text-[12px]">
-                Estimar con un lote (rinde P50 × ha)
-                <select
-                  className={campo}
-                  defaultValue=""
-                  onChange={(e) => {
-                    const [i, c] = e.target.value.split("|");
-                    const l = lotes[+i];
-                    if (l && c) setToneladas(Math.round((l.p50[c] * l.ha) / 1000));
-                  }}
-                >
-                  <option value="">—</option>
-                  {lotes.flatMap((l, i) =>
-                    Object.entries(l.p50).map(([c, kg]) => (
-                      <option key={`${i}|${c}`} value={`${i}|${c}`}>
-                        {l.nombre}: {c}, {n(kg)} kg/ha × {n(l.ha)} ha = {n((kg * l.ha) / 1000)} t
-                      </option>
-                    )),
-                  )}
-                </select>
-              </label>
+            {capital.some((o) => o.moneda.startsWith("Pesos")) && (
+              <BarrasBancos
+                titulo="Prendarios en pesos para capital de trabajo (costo total %)"
+                subtitulo="la oferta más barata de cada banco informada al BCRA"
+                filas={capital.filter((o) => o.moneda.startsWith("Pesos")).slice(0, 16).map((o) => ({ banco: corto(o.banco), tna: o.cft ?? 0 }))}
+                color={SERIE[1]}
+              />
             )}
           </div>
-          <Ranking items={ventaAlts} unidad="USD" />
-        </Caja>
-
-        <Caja titulo="Financiación de insumos">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Numero etiqueta="Monto (USD)" valor={montoInsumos} onChange={setMontoInsumos} paso={1000} />
-            <Numero etiqueta="Meses a cosecha" valor={mesesCosecha} onChange={(x) => setMesesCosecha(Math.max(1, x))} />
-            <Numero etiqueta="Desc. contado (%)" valor={descuento} onChange={setDescuento} paso={0.5} />
-            <Numero etiqueta="Tasa proveedor (% USD)" valor={tasaProveedor} onChange={setTasaProveedor} paso={0.5} />
-          </div>
-          <Ranking items={insumosAlts} unidad="USD" menorEsMejor />
-          <p className="text-[11.5px] text-[var(--color-ink-muted)]">
-            Costo de cada alternativa en dólares a la fecha de cosecha. Hoy, USD {n(montoInsumos)} de insumos equivalen a{" "}
-            <b className="mono">{n(montoInsumos / s.disponible, 1)} t</b> de {grano.toLowerCase()} disponible
-            {glifosato.mediana != null && (
-              <>
-                {" "}y un litro de glifosato, a <b className="mono">{n(glifosato.mediana / (s.disponible / 1000), 1)} kg</b>
-              </>
-            )}
-            . Todas las relaciones, en la tabla de abajo.
-          </p>
-        </Caja>
-      </div>
-
-      <RelacionInsumoProducto
-        futuros={futuros}
-        pizarra={pizarra}
-        chicago={chicago}
-        dolarOficial={(() => {
-          const o = dolares.find((d) => d.casa === "oficial");
-          return o ? { venta: o.venta, fecha: o.fechaActualizacion } : null;
-        })()}
-        historiaDolar={historiaDolar}
-        gasoil={gasoil}
-        glifosato={glifosato}
-        hoy={hoy}
-      />
-
-      <h2 className="pt-2 text-[14px] font-semibold">Puntos de inflexión</h2>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Sensibilidad
-          titulo={`Venta de ${n(toneladas)} t de ${grano.toLowerCase()}: resultado según la devaluación (USD)`}
-          subtitulo="donde las líneas se cruzan cambia la mejor decisión"
-          datos={sensVenta}
-          series={Object.keys(venta)}
-          actual={s.devMes}
-          cruces={Number.isFinite(inflexionVenta) && inflexionVenta > 0 && inflexionVenta < tope ? [{ x: +inflexionVenta.toFixed(2), etiqueta: `inflexión ${n(inflexionVenta, 2)} %` }] : []}
-        />
-        <Sensibilidad
-          titulo={`Insumos por USD ${n(montoInsumos)}: costo a cosecha según la devaluación (USD)`}
-          subtitulo="la línea más baja es la más barata; el crédito en pesos baja cuanto más se devalúa"
-          datos={sensIns}
-          series={Object.keys(ins)}
-          actual={devInsumos}
-          cruces={Number.isFinite(inflexionIns) && inflexionIns > 0 && inflexionIns < tope ? [{ x: +inflexionIns.toFixed(2), etiqueta: `inflexión ${n(inflexionIns, 2)} %` }] : []}
-        />
-      </div>
-
-      <h2 className="pt-2 text-[14px] font-semibold">Mercado de granos</h2>
-      <div className="grid gap-4 lg:grid-cols-2">
-        {curva.length > 1 ? (
-          <CurvaFuturos grano={grano} curva={curva} equilibrio={empate} elegida={pos?.posicion ?? null} />
-        ) : (
-          <p className="text-[12px] text-[var(--color-ink-muted)]">A3 no publicó futuros de {grano.toLowerCase()} en los últimos días.</p>
-        )}
-        {simbolo && <HistoriaContrato simbolo={simbolo} puntos={historia?.simbolo === simbolo ? historia.puntos : null} />}
-        {chicago.length > 0 && <Chicago filas={chicago} />}
-        <Caja titulo="Precios de pizarra · Rosario">
-          <table className="w-full text-[12px]">
-            <tbody>
-              {pizarra.precios.map((p) => (
-                <tr key={p.grano} className="border-t border-[var(--color-border)] first:border-0">
-                  <td className="py-1">{p.grano}</td>
-                  <td className="mono py-1 text-right">{p.dolares ? `USD ${n(p.dolares, 1)}` : "S/C"}</td>
-                  <td className="mono py-1 text-right text-[var(--color-ink-muted)]">{p.pesos ? `$ ${n(p.pesos)}` : ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="text-[11px] text-[var(--color-ink-faint)]">Cámara Arbitral de Cereales de Rosario, {pizarra.fecha ?? "sin dato"}.</p>
-        </Caja>
-      </div>
-
-      <h2 className="pt-2 text-[14px] font-semibold">Dólar, inflación y tasas</h2>
-      {futuros.dolar.length > 0 && <CurvaDolar spot={mayorista} curva={futuros.dolar} />}
-      {historiaDolar.length > 0 && <Dolares filas={historiaDolar} />}
-      {inflacionVsTasa.length > 0 && <InflacionVsTasa filas={inflacionVsTasa} />}
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {plazoFijoBancos.length > 0 && (
-          <BarrasBancos titulo="Plazo fijo a 30 días por banco (TNA %)" subtitulo="tasa para clientes informada al BCRA" filas={plazoFijoBancos.slice(0, 16)} />
-        )}
-        {capital.some((o) => o.moneda.startsWith("Pesos")) && (
-          <BarrasBancos
-            titulo="Prendarios en pesos para capital de trabajo: costo financiero total (%)"
-            subtitulo="la oferta más barata de cada banco informada al BCRA"
-            filas={capital.filter((o) => o.moneda.startsWith("Pesos")).slice(0, 16).map((o) => ({ banco: corto(o.banco), tna: o.cft ?? 0 }))}
-            color={SERIE[1]}
-          />
-        )}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
-        <Caja titulo="Tasas de referencia · BCRA">
-          <table className="w-full text-[12px]">
-            <tbody>
-              {variables.map((x) => (
-                <tr key={x.id} className="border-t border-[var(--color-border)] first:border-0">
-                  <td className="py-1">{x.nombre}</td>
-                  <td className="mono py-1 text-right">{n(x.valor, x.unidad === "$/USD" ? 0 : 2)} {x.unidad}</td>
-                  <td className="py-1 pl-2 text-right text-[11px] text-[var(--color-ink-faint)]">{x.fecha}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Caja>
-
-        <Caja titulo="Préstamos prendarios por banco">
-          <label className="flex items-center gap-2 text-[12px]">
-            <input type="checkbox" checked={verTodos} onChange={(e) => setVerTodos(e.target.checked)} />
-            Ver todos los destinos (por defecto, solo capital de trabajo)
-          </label>
-          <div className="max-h-[420px] overflow-auto">
-            <table className="w-full text-[11.5px]">
-              <thead className="sticky top-0 bg-[var(--color-surface)] text-left text-[10.5px] uppercase tracking-wide text-[var(--color-ink-faint)]">
-                <tr>
-                  <th className="py-1 font-medium">Banco</th>
-                  <th className="py-1 font-medium">Destino</th>
-                  <th className="py-1 text-right font-medium">TEA</th>
-                  <th className="py-1 text-right font-medium">CFT</th>
-                  <th className="py-1 text-right font-medium">Plazo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ofertas.map((o, i) => (
-                  <tr key={i} className="border-t border-[var(--color-border)]">
-                    <td className="py-1 pr-2">{o.banco.replace(/ S\.A\.U?\.?$/, "")}</td>
-                    <td className="py-1 pr-2 text-[var(--color-ink-muted)]">{o.destino} · {o.moneda}</td>
-                    <td className="mono py-1 text-right">{n(o.tea, 1)} %</td>
-                    <td className="mono py-1 text-right">{n(o.cft, 1)} %</td>
-                    <td className="mono py-1 text-right">{o.plazoMeses} m</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="text-[11px] text-[var(--color-ink-faint)]">
-            Tasas máximas que cada banco informa al BCRA (Régimen de Transparencia), una oferta por banco, destino y moneda.
-            La tasa final depende de la calificación de cada cliente.
-            {subsidiadas > 0 && ` Se apartan ${subsidiadas} ofertas con costo total menor a 1 %: son tasas subsidiadas por fabricantes de maquinaria, atadas a la compra de un equipo.`}
-          </p>
-        </Caja>
-      </div>
+          {masDetalle(
+            "Ver todas las tasas del BCRA y la lista de préstamos prendarios",
+            <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+              <Caja titulo="Tasas de referencia · BCRA">
+                <table className="w-full text-[12px]">
+                  <tbody>
+                    {variables.map((x) => (
+                      <tr key={x.id} className="border-t border-[var(--color-border)] first:border-0">
+                        <td className="py-1">{x.nombre}</td>
+                        <td className="mono py-1 text-right">{n(x.valor, x.unidad === "$/USD" ? 0 : 2)} {x.unidad}</td>
+                        <td className="py-1 pl-2 text-right text-[11px] text-[var(--color-ink-faint)]">{x.fecha}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Caja>
+              <Caja titulo="Préstamos prendarios por banco">
+                <label className="flex items-center gap-2 text-[12px]">
+                  <input type="checkbox" checked={verTodos} onChange={(e) => setVerTodos(e.target.checked)} />
+                  Ver todos los destinos (por defecto, solo capital de trabajo)
+                </label>
+                <div className="max-h-[420px] overflow-auto">
+                  <table className="w-full text-[11.5px]">
+                    <thead className="sticky top-0 bg-[var(--color-surface)] text-left text-[10.5px] uppercase tracking-wide text-[var(--color-ink-faint)]">
+                      <tr>
+                        <th className="py-1 font-medium">Banco</th>
+                        <th className="py-1 font-medium">Destino</th>
+                        <th className="py-1 text-right font-medium">TEA</th>
+                        <th className="py-1 text-right font-medium">CFT</th>
+                        <th className="py-1 text-right font-medium">Plazo</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ofertas.map((o, i) => (
+                        <tr key={i} className="border-t border-[var(--color-border)]">
+                          <td className="py-1 pr-2">{o.banco.replace(/ S\.A\.U?\.?$/, "")}</td>
+                          <td className="py-1 pr-2 text-[var(--color-ink-muted)]">{o.destino} · {o.moneda}</td>
+                          <td className="mono py-1 text-right">{n(o.tea, 1)} %</td>
+                          <td className="mono py-1 text-right">{n(o.cft, 1)} %</td>
+                          <td className="mono py-1 text-right">{o.plazoMeses} m</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-[11px] text-[var(--color-ink-faint)]">
+                  Tasas máximas informadas al BCRA, una oferta por banco, destino y moneda. La tasa final depende de cada cliente.
+                  {subsidiadas > 0 && ` Se apartan ${subsidiadas} ofertas con costo menor a 1 %: tasas subsidiadas por fabricantes de maquinaria.`}
+                </p>
+              </Caja>
+            </div>,
+          )}
+        </div>
+      )}
 
       <p className="text-[11px] text-[var(--color-ink-faint)]">
-        Fuentes: A3 Mercados (cierres públicos de futuros), BCRA (estadísticas y Régimen de Transparencia), INDEC vía
-        argentinadatos.com, dolarapi.com, Cámara Arbitral de Rosario y CBOT vía Yahoo Finance. Todo se consulta en vivo
-        y se guarda una hora.
+        Simulación con datos públicos, no es una recomendación de inversión: no incluye impuestos, comisiones ni retenciones.
+        Fuentes: A3 Mercados, BCRA, INDEC, dolarapi.com, Bolsa de Comercio de Rosario y CBOT.
       </p>
     </div>
   );
