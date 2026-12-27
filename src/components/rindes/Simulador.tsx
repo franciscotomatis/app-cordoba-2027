@@ -4,13 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { CircleMarker, useMap, useMapEvents } from "react-leaflet";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import MapaBase from "@/components/riesgo/MapaBase";
-import { aKilos, ajustar, curvaAjustada } from "@/lib/rindes/ajuste";
-import { CULTIVOS, cultivoDe, type Dia } from "@/lib/rindes/motor";
+import { ajustar, curvaAjustada, rango } from "@/lib/rindes/ajuste";
+import { CULTIVOS, cultivoDe, siembraHabitual, type Dia } from "@/lib/rindes/motor";
 import {
   FASES, FUENTE_SUELO, campaniaTexto, deptoEn, faseDe, num, pct, sueloEn, traer,
   type CapaDeptos, type ClimaPunto, type Indice, type PropsDepto, type RindesCultivo, type SueloPunto,
 } from "@/lib/rindes/datos";
-import { entre, fechaSiembra, media, percentil, proyectar, sumaTermica, sumar, type Clima } from "@/lib/rindes/simulacion";
+import { entre, fechaSiembra, media, proyectar, sumaTermica, sumar, type Clima } from "@/lib/rindes/simulacion";
 import { Campo, OPCIONES_FASE, Opciones, claseCampo, type FiltroFase } from "./controles";
 import { Abanico, type LineaAbanico } from "./Abanico";
 
@@ -19,6 +19,7 @@ type Punto = { lat: number; lon: number };
 type Lugar = { punto: Punto; clima: ClimaPunto; suelo: SueloPunto | null; depto: PropsDepto };
 
 const AU_SIN_DATO = 140;
+const LAT_INICIAL = -33; // para proponer una siembra antes de elegir el punto
 
 function Clic({ elegir }: { elegir: (p: Punto) => void }) {
   useMapEvents({ click: (e) => elegir({ lat: e.latlng.lat, lon: e.latlng.lng }) });
@@ -39,7 +40,8 @@ export function Simulador({ indice, capa, hoy, visible }: { indice: Indice; capa
   const [lugar, setLugar] = useState<Lugar | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [clave, setClave] = useState<string>("soja-1ra");
-  const [siembra, setSiembra] = useState(fechaSiembra(campActual, cultivoDe("soja-1ra").siembra));
+  const [siembraManual, setSiembraManual] = useState<string | null>(null); // null: la habitual de la zona
+  const [nivelManual, setNivelManual] = useState<number | null>(null);
   const [auManual, setAuManual] = useState<number | null>(null);
   const [aguaManual, setAguaManual] = useState<number | null>(null);
   const [fase, setFase] = useState<FiltroFase>("todas");
@@ -47,6 +49,8 @@ export function Simulador({ indice, capa, hoy, visible }: { indice: Indice; capa
   const [rindes, setRindes] = useState<{ clave: string; r: RindesCultivo } | null>(null);
   const [auDeptos, setAuDeptos] = useState<Record<string, number>>({});
   const cultivo = cultivoDe(clave);
+  const mmdd = siembraHabitual(cultivo, lugar?.punto.lat ?? LAT_INICIAL);
+  const siembra = siembraManual ?? fechaSiembra(campActual, mmdd);
 
   useEffect(() => { traer<Record<string, number>>("/datos/suelo/departamentos.json").then(setAuDeptos).catch(() => {}); }, []);
   useEffect(() => {
@@ -68,8 +72,8 @@ export function Simulador({ indice, capa, hoy, visible }: { indice: Indice; capa
     return () => { vivo = false; };
   }, [punto, capa]);
 
-  const elegir = (p: Punto) => { setError(null); setAuManual(null); setPunto(p); };
-  const cambiarCultivo = (c: string) => { setClave(c); setSiembra(fechaSiembra(campActual, cultivoDe(c).siembra)); };
+  const elegir = (p: Punto) => { setError(null); setAuManual(null); setNivelManual(null); setPunto(p); };
+  const cambiarCultivo = (c: string) => { setClave(c); setSiembraManual(null); setNivelManual(null); };
 
   const cargando = punto != null && lugar?.punto !== punto && !error;
   const au = auManual ?? lugar?.suelo?.au ?? AU_SIN_DATO;
@@ -80,16 +84,17 @@ export function Simulador({ indice, capa, hoy, visible }: { indice: Indice; capa
     return { desde, dias: pp.map((p, i): Dia => ({ pp: p, et0: et0[i], tn: tn[i], tx: tx[i] })) };
   }, [lugar]);
 
-  const total = useMemo(() => (clima ? sumaTermica(cultivo, clima) : 0), [clima, cultivo]);
-  const ajuste = useMemo(() => {
-    if (!clima || !lugar || rindes?.clave !== clave) return null;
-    const d = rindes.r.deptos[lugar.depto.id];
-    return d ? ajustar(cultivo, clima, { au1m: auDeptos[lugar.depto.id] ?? AU_SIN_DATO, aguaPct: null }, total, d, rindes.r.desde) : null;
-  }, [clima, lugar, rindes, clave, cultivo, total, auDeptos]);
+  const total = useMemo(() => (clima ? sumaTermica(cultivo, clima, mmdd) : 0), [clima, cultivo, mmdd]);
 
   const minSiembra = clima ? sumar(clima.desde, 365) : "1982-01-01";
   const maxSiembra = sumar(hoy, 330);
   const siembraOk = /^\d{4}-\d\d-\d\d$/.test(siembra) && siembra >= minSiembra && siembra <= maxSiembra;
+  const ajuste = useMemo(() => {
+    if (!clima || !lugar || rindes?.clave !== clave) return null;
+    const d = rindes.r.deptos[lugar.depto.id];
+    return d ? ajustar(cultivo, clima, { au1m: auDeptos[lugar.depto.id] ?? AU_SIN_DATO, aguaPct: null }, total, mmdd, siembraOk ? siembra.slice(5) : mmdd, d, rindes.r.desde) : null;
+  }, [clima, lugar, rindes, clave, cultivo, total, mmdd, siembra, siembraOk, auDeptos]);
+  const nivel = nivelManual || ajuste?.nivel || 0;
   const proy = useMemo(
     () => (clima && siembraOk && au > 0 ? proyectar(cultivo, clima, siembra, { au1m: au, aguaPct: aguaManual }, total) : null),
     [clima, siembraOk, cultivo, siembra, au, aguaManual, total],
@@ -99,33 +104,35 @@ export function Simulador({ indice, capa, hoy, visible }: { indice: Indice; capa
   const vista = useMemo(() => {
     if (!proy || (variable === "rinde" && !ajuste)) return null;
     const crudoHoy = proy.observada.at(-1)?.rinde ?? 0;
-    const escala = ajuste ? ajuste.nivel / ajuste.ref : 1;
+    const escala = ajuste ? (nivel * ajuste.fecha) / ajuste.ref : 1;
     const futuras: LineaAbanico[] = proy.futuras
       .map((l) => ({
         anio: l.anio,
         fase: indice.enso[l.anio]?.fase ?? ("neutro" as const),
-        final: ajuste ? aKilos(ajuste, l.final) : NaN,
-        valores: variable === "rinde" ? curvaAjustada(ajuste!, l, crudoHoy) : l.puntos.map((p) => p && p[variable]),
+        final: ajuste ? nivel * ajuste.razon({ rinde: l.final, reg: l.reg }) : NaN,
+        valores: variable === "rinde" ? curvaAjustada(ajuste!, l, crudoHoy, nivel) : l.puntos.map((p) => p && p[variable]),
       }))
       .filter((l) => fase === "todas" || l.fase === fase);
     let observada = proy.observada.map((p) => p && (variable === "rinde" ? p.rinde * escala : p[variable]));
-    if (variable === "rinde" && proy.terminada && ajuste && crudoHoy > 0) {
-      const f = aKilos(ajuste, crudoHoy) / crudoHoy;
+    const final = proy.terminada && ajuste ? nivel * ajuste.razon({ rinde: crudoHoy, reg: proy.reg }) : null;
+    if (variable === "rinde" && final != null && crudoHoy > 0) {
+      const f = final / crudoHoy;
       observada = proy.observada.map((p) => p && p.rinde * f);
     }
-    return { futuras, observada, final: proy.terminada && ajuste ? aKilos(ajuste, crudoHoy) : null };
-  }, [proy, ajuste, variable, fase, indice]);
+    return { futuras, observada, final };
+  }, [proy, ajuste, nivel, variable, fase, indice]);
 
   const finales = vista?.futuras.map((l) => l.final).filter(Number.isFinite) ?? [];
-  const calidad = ajuste?.r == null ? null : ajuste.r >= 0.5 && ajuste.error! < 0.95 * ajuste.errorBase! ? "buena" : ajuste.r >= 0.3 ? "regular" : "mala";
+  const [malo, medio, bueno] = ajuste ? rango(ajuste, vista?.final != null ? [vista.final] : finales, nivel, [0.1, 0.5, 0.9]) : [NaN, NaN, NaN];
+  const calidad = ajuste?.r == null ? null : ajuste.r >= 0.5 && ajuste.error! < 0.9 * ajuste.errorBase! ? "buena" : ajuste.r >= 0.3 ? "regular" : "mala";
   const campSiembra = +siembra.slice(5, 7) >= 5 ? +siembra.slice(0, 4) : +siembra.slice(0, 4) - 1;
   const realCampania = lugar && rindes?.clave === clave ? rindes.r.deptos[lugar.depto.id]?.r[campSiembra - rindes.r.desde] : null;
 
   return (
     <div className="flex flex-col gap-4">
       <p className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 text-[12.5px] text-[var(--color-ink-muted)]">
-        <b className="text-[var(--color-ink)]">En prueba.</b> El nivel de rinde es el del departamento, no el del lote, y las líneas muestran solo el efecto
-        del clima. No descuenta excesos de agua, enfermedades, plagas ni granizo: en un año Niño, eso puede bajar el rinde real.
+        <b className="text-[var(--color-ink)]">En prueba.</b> El rinde habitual es el del departamento: si sabés el de tu lote, escribilo y todo se ajusta a él.
+        No descuenta enfermedades, plagas, granizo ni anegamiento: en un año Niño, eso puede bajar el rinde real.
       </p>
       <div className="flex flex-wrap items-end gap-3">
         <Campo etiqueta="Cultivo">
@@ -134,7 +141,7 @@ export function Simulador({ indice, capa, hoy, visible }: { indice: Indice; capa
           </select>
         </Campo>
         <Campo etiqueta="Fecha de siembra">
-          <input type="date" className={claseCampo} value={siembra} min={minSiembra} max={maxSiembra} onChange={(e) => setSiembra(e.target.value)} />
+          <input type="date" className={claseCampo} value={siembra} min={minSiembra} max={maxSiembra} onChange={(e) => setSiembraManual(e.target.value || null)} />
         </Campo>
         <Campo etiqueta="Agua útil del suelo a 1 m (mm)">
           <input type="number" min={20} max={300} step={5} className={`${claseCampo} w-28`} value={auManual ?? (lugar ? au : "")} placeholder="del mapa"
@@ -145,6 +152,10 @@ export function Simulador({ indice, capa, hoy, visible }: { indice: Indice; capa
             <option value="auto">Según las lluvias previas</option>
             {[20, 40, 60, 80, 100].map((v) => <option key={v} value={v}>{v} % del agua útil</option>)}
           </select>
+        </Campo>
+        <Campo etiqueta="Rinde habitual (kg/ha)">
+          <input type="number" min={100} max={20000} step={50} className={`${claseCampo} w-32`} value={nivelManual ?? (ajuste ? Math.round(ajuste.nivel / 10) * 10 : "")} placeholder="del departamento"
+            onChange={(e) => setNivelManual(e.target.value === "" ? null : Math.max(0, +e.target.value))} />
         </Campo>
         <Opciones etiqueta="Climas a futuro" valor={fase} opciones={OPCIONES_FASE} cambiar={setFase} />
         <Opciones etiqueta="Ver" valor={variable} cambiar={setVariable}
@@ -183,12 +194,12 @@ export function Simulador({ indice, capa, hoy, visible }: { indice: Indice; capa
           {lugar && siembraOk && ajuste && (
             <div className="flex flex-wrap gap-x-8 gap-y-2">
               {vista?.final != null ? (
-                <Dato etiqueta={`Simulado, campaña ${campaniaTexto(campSiembra)}`} valor={`${num(Math.round(vista.final / 10) * 10)} kg/ha`} pie={realCampania != null ? `el departamento rindió ${num(realCampania)}` : "campaña terminada"} />
+                <Dato etiqueta={`Simulado, campaña ${campaniaTexto(campSiembra)}`} valor={`${num(Math.round(vista.final / 10) * 10)} kg/ha`} pie={`entre ${redondo(malo)} y ${redondo(bueno)} en 8 de cada 10 casos${realCampania != null ? ` · el departamento rindió ${num(realCampania)}` : ""}`} />
               ) : finales.length > 0 ? (
                 <>
-                  <Dato etiqueta="Lo más probable" valor={`${redondo(percentil(finales, 0.5))} kg/ha`} pie={`${pct(100 * (percentil(finales, 0.5) / ajuste.nivel - 1))} frente a lo esperable (${redondo(ajuste.nivel)})`} />
-                  <Dato etiqueta="Si viene malo" valor={`${redondo(percentil(finales, 0.1))} kg/ha`} pie="1 de cada 10 climas da menos" />
-                  <Dato etiqueta="Si viene bueno" valor={`${redondo(percentil(finales, 0.9))} kg/ha`} pie="1 de cada 10 climas da más" />
+                  <Dato etiqueta="Lo más probable" valor={`${redondo(medio)} kg/ha`} pie={`${pct(100 * (medio / nivel - 1))} frente al rinde habitual`} />
+                  <Dato etiqueta="Si viene malo" valor={`${redondo(malo)} kg/ha`} pie="1 de cada 10 veces sale menos" />
+                  <Dato etiqueta="Si viene bueno" valor={`${redondo(bueno)} kg/ha`} pie="1 de cada 10 veces sale más" />
                   <Dato etiqueta="Climas usados" valor={String(finales.length)} pie={finales.length < 10 ? "son pocos: tomalo con cuidado" : fase === "todas" ? "todos desde 1981" : faseDe(fase).plural} />
                 </>
               ) : null}
@@ -211,7 +222,22 @@ export function Simulador({ indice, capa, hoy, visible }: { indice: Indice; capa
               En {ajuste.campanias} campañas de {lugar.depto.nombre}, la correlación es {num(ajuste.r, 2)} y el error medio {num(ajuste.error)} % (diciendo siempre &quot;lo esperable&quot; sería {num(ajuste.errorBase)} %).
             </p>
           )}
-          {ajuste && !calidad && <p className="text-[12.5px] text-[var(--color-ink-muted)]">Hay pocas campañas con rinde oficial en este departamento: no se pudo medir cuánto erra la simulación.</p>}
+          {ajuste && (
+            <p className="text-[12.5px] text-[var(--color-ink-muted)]">
+              Los kilos de arriba suman la duda del clima y el error del modelo; las líneas muestran solo el clima.{" "}
+              {ajuste.ensayo && ajuste.ensayo.localidades >= 20 && `En ensayos del INTA y el INASE, ${cultivo.etiqueta.toLowerCase()} rinde alrededor de ${pct(100 * (ajuste.ensayo.veces - 1))} frente al promedio de su departamento: un lote bien manejado puede estar arriba del rinde habitual.`}
+            </p>
+          )}
+          {ajuste && siembraOk && siembra.slice(5) !== mmdd && (
+            <p className="text-[12.5px] text-[var(--color-ink-muted)]">
+              {!ajuste.fechaMedida
+                ? "No hay ensayos sembrados en esa fecha: el efecto de sembrar fuera de época no está medido y el rinde puede errar mucho."
+                : Math.abs(ajuste.fecha - 1) < 0.005
+                  ? "En los ensayos, sembrar en esa fecha en vez de la habitual no cambia el rinde de forma medible."
+                  : `Por la fecha de siembra: ${pct(100 * (ajuste.fecha - 1))} frente a la habitual (${+mmdd.slice(3)}/${+mmdd.slice(0, 2)}), según ensayos sembrados en varias fechas en el mismo lugar.`}
+            </p>
+          )}
+          {ajuste && !calidad && <p className="text-[12.5px] text-[var(--color-ink-muted)]">Hay pocas campañas con rinde oficial en este departamento: no se pudo medir cuánto erra la simulación acá. El rango usa el error de {clave === "cebada-total" ? "trigo" : "este cultivo"} en el resto del país.</p>}
         </div>
       </div>
 

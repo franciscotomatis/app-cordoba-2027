@@ -11,7 +11,6 @@ export const entre = (a: string, b: string) => Math.round((utc(b) - utc(a)) / DI
 
 /** Días de barbecho que se simulan antes de sembrar, para saber con cuánta agua arranca el cultivo. */
 export const BARBECHO = 120;
-const AGUA_BARBECHO = 60; // % de agua útil al empezar el barbecho, después del cultivo anterior
 export const LARGO_MAX = 230; // días desde la siembra
 
 /** Fecha de siembra de una campaña: la campaña 2025 va de julio de 2025 a junio de 2026. */
@@ -30,10 +29,10 @@ export function percentil(v: number[], p: number) {
 export const media = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 
 /** Suma térmica de siembra a madurez de un ciclo habitual en el lugar: en cada zona se siembran cultivares de ciclo adecuado. */
-export function sumaTermica(c: Cultivo, clima: Clima) {
+export function sumaTermica(c: Cultivo, clima: Clima, mmdd: string) {
   const v: number[] = [];
   for (let a = +clima.desde.slice(0, 4); ; a++) {
-    const i = entre(clima.desde, fechaSiembra(a, c.siembra));
+    const i = entre(clima.desde, fechaSiembra(a, mmdd));
     if (i + c.dias >= clima.dias.length) break;
     if (i < 0) continue;
     let g = 0;
@@ -58,16 +57,16 @@ function dia(e: Estado, c: Cultivo, d: Dia, total: number, k: number, suelo: Sue
 export function campania(c: Cultivo, clima: Clima, siembra: string, suelo: Suelo, total: number) {
   const i0 = entre(clima.desde, siembra);
   if (i0 - BARBECHO < 0) return null;
-  const e = estadoInicial(c, suelo.au1m, AGUA_BARBECHO);
+  const e = estadoInicial(c, suelo.au1m, c.aguaBarbecho);
   for (let k = -BARBECHO; k < LARGO_MAX && !e.fin; k++) {
     const d = clima.dias[i0 + k];
     if (!d) return null;
     dia(e, c, d, total, k, suelo);
   }
-  return leer(e, c);
+  return { ...leer(e, c), reg: e.reg };
 }
 
-export type Linea = { anio: number; puntos: (Punto | null)[]; final: number };
+export type Linea = { anio: number; puntos: (Punto | null)[]; final: number; reg: Float64Array };
 export type Proyeccion = {
   siembra: string;
   /** Primer y último día del gráfico, contados desde la siembra. */
@@ -77,6 +76,7 @@ export type Proyeccion = {
   observada: (Punto | null)[]; // de desdeK a hoy
   futuras: Linea[]; // una por campaña histórica, desde hoy
   terminada: boolean;
+  reg: Float64Array; // registro de etapas hasta hoy
 };
 
 /**
@@ -87,7 +87,7 @@ export function proyectar(c: Cultivo, clima: Clima, siembra: string, suelo: Suel
   const iS = entre(clima.desde, siembra);
   const ult = clima.dias.length - 1; // último día con dato (observado o pronóstico corto)
   const hoyK = ult - iS;
-  const e = estadoInicial(c, suelo.au1m, AGUA_BARBECHO);
+  const e = estadoInicial(c, suelo.au1m, c.aguaBarbecho);
   const desdeK = Math.min(0, Math.max(hoyK, -BARBECHO));
   const observada: (Punto | null)[] = [];
   let k = -BARBECHO;
@@ -117,19 +117,19 @@ export function proyectar(c: Cultivo, clima: Clima, siembra: string, suelo: Suel
       const mes = +mmdd.slice(0, 2);
       const mesSiembra = +siembra.slice(5, 7);
       const camp = mes < 5 && mesSiembra >= 5 ? a - 1 : a;
-      futuras.push({ anio: camp, puntos, final: puntos[puntos.length - 1]?.rinde ?? 0 });
+      futuras.push({ anio: camp, puntos, final: puntos[puntos.length - 1]?.rinde ?? 0, reg: f.reg });
       hastaK = Math.max(hastaK, k0 + puntos.length - 1);
     }
   }
-  return { siembra, desdeK, hastaK, hoyK: terminada ? hastaK : hoyK, observada, futuras, terminada };
+  return { siembra, desdeK, hastaK, hoyK: terminada ? hastaK : hoyK, observada, futuras, terminada, reg: e.reg };
 }
 
 /** Rinde simulado de cada campaña de la historia, sin ajustar. */
 export function historia(c: Cultivo, clima: Clima, mmdd: string, suelo: Suelo, total: number) {
-  const r: { anio: number; rinde: number }[] = [];
+  const r: { anio: number; rinde: number; reg: Float64Array }[] = [];
   for (let a = +clima.desde.slice(0, 4); a <= +sumar(clima.desde, clima.dias.length).slice(0, 4); a++) {
     const p = campania(c, clima, fechaSiembra(a, mmdd), suelo, total);
-    if (p) r.push({ anio: a, rinde: p.rinde });
+    if (p) r.push({ anio: a, rinde: p.rinde, reg: p.reg });
   }
   return r;
 }
