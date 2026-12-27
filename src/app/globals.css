@@ -258,3 +258,25 @@ body {
   --color-warning: #e3ae4c;
   --color-danger: #e2765f;
 }
+
+/* Sección Rindes: fases de El Niño (validadas para daltonismo en claro y oscuro) */
+:root {
+  --fase-nino: #f47230;
+  --fase-nina: #00b894;
+  --fase-neutro: #9a9a9a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fase-nino: #e76624;
+    --fase-nina: #00a888;
+    --fase-neutro: #7c7c7c;
+  }
+}
+:root[data-theme="dark"] {
+  --fase-nino: #e76624;
+  --fase-nina: #00a888;
+  --fase-neutro: #7c7c7c;
+}
+.mapa-rindes.leaflet-container {
+  background: var(--color-canvas);
+}

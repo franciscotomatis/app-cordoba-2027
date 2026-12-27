@@ -57,3 +57,4 @@ next-env.d.ts
 procesos/riesgo/cache/
 procesos/riesgo/salidas/
 __pycache__/
+procesos/rindes/fuentes/

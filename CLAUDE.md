@@ -18,14 +18,15 @@ node scripts/qa-<tema>.cjs    # QA end-to-end con Playwright (26 scripts)
 
 ## Mapa del código
 
-- `src/app/(dashboard)/` — secciones: resumen (`page.tsx`), `mapa`, `tiempo`, `clientes`, `fotos`, `peritos`, `siniestros`, `admin`.
+- `src/app/(dashboard)/` — secciones: resumen (`page.tsx`), `mapa`, `tiempo`, `rindes`, `clientes`, `fotos`, `peritos`, `siniestros`, `admin`.
 - `src/app/api/` — `lotes`, `lotes/[loteId]/{clima,ndvi,ndvi/imagen}`, `fotos/*`, `clima/{grilla,actualizar}`, `siniestros/asignar`, `admin/usuarios`.
 - `src/components/` — `dashboard/`, `mapa/` (capas y filtros), `siniestros/`, `fotos/`.
 - `src/lib/` — lógica pura: `informe.ts` (PDF), `copernicus.ts` + `ndvi.ts` (satélite), `graficos.ts`, `permisos.ts` / `permisos-server.ts`, `colores.ts`, `campania.ts`, `cola.ts` (offline), `supabase/`.
 - `procesos/goes/` — tope nuboso de GOES-19 (Python). Lo corre GitHub Actions cada 10 min (`.github/workflows/tope-nuboso.yml`) y deja los PNG + `indice.json` en el bucket público `satelite`; la sección Tiempo solo los muestra (`CapaTopeNuboso`).
 - `src/lib/noticias.ts` + `api/noticias/{,actualizar}` — eventos de tiempo severo de la prensa: Google Noticias → Claude (`ANTHROPIC_API_KEY`) → Georef. Cron diario; capa `CapaNoticias` en la sección Tiempo.
+- **Sección Rindes** (`src/components/rindes/`, `src/lib/rindes/`, `api/rindes/clima`): rindes oficiales por departamento según año Niño/Niña y simulador por punto. El motor (`motor.ts`, `simulacion.ts`, `ajuste.ts`) corre en el navegador; se valida con `node --experimental-strip-types procesos/rindes/validar_motor.ts`. Los datos de `public/datos/` los arma `procesos/rindes/` y el clima por celda vive en el release `clima-v1` (su índice, `clima-indice.json`, va siempre junto con ese archivo).
 - **App Riesgo de lote** (para bancos y aseguradoras; convive en el mismo proyecto y base, se entra con el permiso `app:riesgo`): después del login, `/elegir` deja elegir entre Multirriesgo y esta app. Rutas en `src/app/riesgo/` (lotes, nuevo, `lote/[id]`, finanzas), componentes en `src/components/riesgo/`, lógica en `src/lib/riesgo/` (el simulador de anegamiento corre en `simulador.worker.ts`). Tablas `rl_lote` y `rl_informe` (migración 0040). La web solo pide informes; los arma `procesos/riesgo/informe_lote.py` (Earth Engine, Mapa Nacional de Cultivos desde el release `mnc-v1`, AquaCrop), cada 15 min en `.github/workflows/informe-lote.yml` o a mano con `--cola`. Finanzas usa APIs públicas (BCRA, dolarapi, pizarra BCR) en `src/lib/riesgo/mercado.ts`.
-- `supabase/migrations/` — 40 migraciones `00NN_nombre.sql`, incrementales. Nunca editar una ya aplicada: agregar la siguiente.
+- `supabase/migrations/` — 41 migraciones `00NN_nombre.sql`, incrementales. Nunca editar una ya aplicada: agregar la siguiente.
 
 ## Reglas del proyecto
 

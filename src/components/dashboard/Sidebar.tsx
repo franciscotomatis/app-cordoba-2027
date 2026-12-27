@@ -15,6 +15,7 @@ import {
   PlusSquare,
   Landmark,
   CloudSun,
+  Wheat,
 } from "lucide-react";
 
 const ICONOS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -26,6 +27,7 @@ const ICONOS: Record<string, React.ComponentType<{ className?: string }>> = {
   peritos: HardHat,
   admin: Settings,
   tiempo: CloudSun,
+  rindes: Wheat,
   lotes: Layers,
   nuevo: PlusSquare,
   finanzas: Landmark,
